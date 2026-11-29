@@ -1164,7 +1164,7 @@ function renderReb(){
 // v168: REBAIXA SEM SALDO — produto com rebaixa ativa e saldo zero no sistema: quem repõe confere na gôndola
 var rssAberto='';
 function renderRss(){
-  var ul=$('rebSS');ul.innerHTML='';var tudo=!!rebCache.verTudo,l=(rebCache.semSaldo||[]).filter(function(it){return tudo||ehMeu(it.rep);});
+  var ul=$('rebSS');ul.innerHTML='';var tudo=!!rebCache.verTudo,l=(rebCache.semSaldo||[]).filter(function(it){return tudo||it.meu||ehMeu(it.rep);});
   if(!l.length)return;
   var h=document.createElement('li');h.className='grp';h.style.cssText='background:#fef3c7;color:#78350f;cursor:default';h.innerHTML='<span>🔎 REBAIXA SEM SALDO — CONFIRA NA GÔNDOLA</span><small>'+l.length+'</small>';ul.appendChild(h);
   l.forEach(function(it){
