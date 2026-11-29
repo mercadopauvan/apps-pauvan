@@ -3320,8 +3320,8 @@ SCAN_CB.fotoCE=function(cod){vibra();var it=ceBipando;if(!it)return;v9Api({acao:
 
 // ---------- 📦 CONTAGEM — GESTÃO (Celio): pedir · decidir · histórico ----------
 var gcAba='PEDIR',gcC=null,gcProd=null,gcPara='',gcFil='TODAS',gcDec={},gcAbrirK=0,gcPesUlt=['Ney','Regiane'],gcParaToque=false; // v119.2
-function irGC(){pararCamera();$('faixaGC').textContent='📦 CONTAGEM · GESTÃO';mostrar('tGC');gcRender();gcCarregar();}
-function gcCarregar(){v9Api({acao:'ctaGestao'},function(r){gcC=r;if(gcAba==='PEDIR'&&gcC.decidir.length&&!gcProd&&!gcC._vis){gcAba='DECIDIR';}gcC._vis=1;gcRender();});}
+function irGC(){gcAba='PEDIR';pararCamera();$('faixaGC').textContent='📦 CONTAGEM · GESTÃO';mostrar('tGC');gcRender();gcCarregar();}
+function gcCarregar(){v9Api({acao:'ctaGestao'},function(r){gcC=r;gcRender();/* v165: não pula mais para A DECIDIR sozinho; fica em PEDIR */});}
 function gcAbrir(q){ // v119.2: abre na hora com o que a busca já trouxe; saldo/média chegam depois
   var k=Date.now();gcAbrirK=k;gcParaToque=false;gcProd={sku:q.sku||'',desc:q.desc||(q.codigo?'Código '+q.codigo:'Buscando…'),_load:1,pessoas:gcPesUlt.slice()};if(gcProd.pessoas.indexOf(gcPara)<0)gcPara=gcProd.pessoas[0]||'';gcRender();
   v9Api({acao:'ctaInfo',codigo:q.codigo||'',sku:q.sku||''},function(r){if(gcAbrirK!==k)return;var mot=($('gcMot')||{}).value||'';gcProd=r;gcPesUlt=(r.pessoas||[]).slice();if(!gcParaToque||(r.pessoas||[]).indexOf(gcPara)<0)gcPara=(r.pessoas||[])[0]||'';gcRender();if(mot&&$('gcMot'))$('gcMot').value=mot;vibra();},function(){if(gcAbrirK===k){gcProd=null;gcRender();}});}
