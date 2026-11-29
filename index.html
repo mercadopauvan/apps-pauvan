@@ -3280,7 +3280,7 @@ function efRender(){
 }
 // ---------- 6. 📦 CONTAGEM DE ESTOQUE (quem conta) ----------
 var ceC=null,ceAb={},ceConf={};
-function irCE(){pararCamera();$('faixaCE').textContent='📦 CONTAGEM · '+quem;mostrar('tCE');ceRender();ceCarregar();}
+function irCE(){pararCamera();$('faixaCE').innerHTML='<svg class="nhIc" style="width:20px;height:20px;vertical-align:-4px;margin-right:6px"><use href="#ic-cont123"/></svg>CONTAGEM · '+esc(quem);mostrar('tCE');ceRender();ceCarregar();}
 function ceCarregar(){v9Api({acao:'ctaMinhas'},function(r){ceC=r;ceRender();});}
 function ceCampo(it,k,tit){
   var s=ceAb[it.id]=ceAb[it.id]||{};var o=s[k]=s[k]||{un:'',cx:'',por:''};
@@ -3321,7 +3321,7 @@ SCAN_CB.fotoCE=function(cod){vibra();var it=ceBipando;if(!it)return;v9Api({acao:
 
 // ---------- 📦 CONTAGEM — GESTÃO (Celio): pedir · decidir · histórico ----------
 var gcAba='PEDIR',gcC=null,gcProd=null,gcPara='',gcFil='TODAS',gcDec={},gcAbrirK=0,gcPesUlt=['Ney','Regiane'],gcParaToque=false; // v119.2
-function irGC(){gcAba='PEDIR';pararCamera();$('faixaGC').textContent='📦 CONTAGEM · GESTÃO';mostrar('tGC');gcRender();gcCarregar();}
+function irGC(){gcAba='PEDIR';pararCamera();$('faixaGC').innerHTML='<svg class="nhIc" style="width:20px;height:20px;vertical-align:-4px;margin-right:6px"><use href="#ic-cont123"/></svg>CONTAGEM · GESTÃO';mostrar('tGC');gcRender();gcCarregar();}
 function gcCarregar(){v9Api({acao:'ctaGestao'},function(r){gcC=r;gcRender();/* v165: não pula mais para A DECIDIR sozinho; fica em PEDIR */});}
 function gcAbrir(q){ // v119.2: abre na hora com o que a busca já trouxe; saldo/média chegam depois
   var k=Date.now();gcAbrirK=k;gcParaToque=false;gcProd={sku:q.sku||'',desc:q.desc||(q.codigo?'Código '+q.codigo:'Buscando…'),_load:1,pessoas:gcPesUlt.slice()};if(gcProd.pessoas.indexOf(gcPara)<0)gcPara=gcProd.pessoas[0]||'';gcRender();
@@ -3337,15 +3337,19 @@ function gcRender(){
     box.innerHTML='<div class="v9Busca"><input id="gcIn" type="search" placeholder="nome do produto ou SKU" enterkeyhint="search"><button type="button" onclick="v9Busca(\'gcIn\',\'gcRes\',gcAbrir,1)">🔎</button><button type="button" onclick="escanear(\'fotoGC\')">📷</button></div><ul class="v9Res" id="gcRes"></ul><div id="gcProdBox"></div>';
     $('gcIn').onkeydown=function(e){if(e.key==='Enter')v9Busca('gcIn','gcRes',gcAbrir,1);};
     if(gcProd){var p=gcProd,d=$('gcProdBox');
-      d.innerHTML='<div class="v9Box"><div class="v9D">'+esc(p.desc)+'</div><div class="v9M">SKU '+esc(p.sku)+(p.local?' · 📍 '+esc(p.local):'')+(p.rep?' · repõe: '+esc(p.rep):'')+'</div>'
+      var gcSk=function(x){return String(x==null?'':x).trim().replace(/^0+/,'');},gcJa=null,gcDc=null;if(p.sku){c.aguard.forEach(function(o){if(!gcJa&&gcSk(o.sku)===gcSk(p.sku))gcJa=o;});c.decidir.forEach(function(o){if(!gcDc&&gcSk(o.sku)===gcSk(p.sku))gcDc=o;});} // v167: avisa se já está pedido
+      var gcAv=gcJa?'⚠️ <b>Já pedido para '+esc(gcJa.para)+'</b>'+(gcJa.pedEm&&gcJa.pedEm!=='agora'?' em '+esc(String(gcJa.pedEm).slice(0,5))+' às '+esc(String(gcJa.pedEm).slice(11,16)):' agora há pouco')+' — ainda não contou.':(gcDc?'⚠️ <b>Já contado'+(gcDc.contPor?' por '+esc(gcDc.contPor):'')+'</b>'+(gcDc.contEm?' em '+esc(String(gcDc.contEm).slice(0,5)):'')+' — está em A DECIDIR esperando você.':'');
+      d.innerHTML='<div class="v9Box">'+(gcAv?'<div style="background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:14px;line-height:1.35">'+gcAv+'</div>':'')+'<div class="v9D">'+esc(p.desc)+'</div><div class="v9M">SKU '+esc(p.sku)+(p.local?' · 📍 '+esc(p.local):'')+(p.rep?' · repõe: '+esc(p.rep):'')+'</div>'
         +'<div class="gcNums"><div>SALDO NO SISTEMA<b>'+(p._load?'…':(p.saldo==null?'—':gcNum(p.saldo)))+'</b><small>arquivo '+esc(p.saldoEm||'')+'</small></div><div>VENDE POR DIA<b>'+(p._load?'…':(p.media===''||p.media==null?'—':gcNum(p.media)))+'</b><small>média</small></div></div>'
         +'<div class="v9Lbl">QUEM CONTA</div><div class="v9Chips" id="gcPes"></div>'
         +'<div class="v9Lbl">MOTIVO (opcional)</div><input type="text" id="gcMot" placeholder="ex.: saldo estranho, sumiu da gôndola">'
-        +'<button class="btn ok" id="gcPed">PEDIR CONTAGEM</button><button class="btn cancel" onclick="gcProd=null;gcAbrirK=0;gcRender()">CANCELAR</button></div>';
+        +'<button class="btn ok" id="gcPed">'+(gcJa||gcDc?'PEDIR DE NOVO MESMO ASSIM':'PEDIR CONTAGEM')+'</button><button class="btn cancel" onclick="gcProd=null;gcAbrirK=0;gcRender()">CANCELAR</button></div>';
       var pe=$('gcPes');(p.pessoas||[]).forEach(function(n,i){var b=document.createElement('button');b.type='button';b.textContent=n+(i===0&&p.rep&&p.rep.indexOf(n)>=0?' (repositora)':'');b.className=gcPara===n?'on':'';b.onclick=function(){gcPara=n;gcParaToque=true;vibra();pe.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});};pe.appendChild(b);});
       $('gcPed').onclick=function(){if(!gcPara){toast('Escolha quem vai contar','err');return;}if(!p.sku){toast('Aguarde, carregando o produto…','err');return;} // v119.2: pede na hora e grava em segundo plano
-        var ped={sku:p.sku,desc:p.desc,para:gcPara,motivo:$('gcMot').value};gcProd=null;gcAbrirK=0;gcC=gcC||{aguard:[],decidir:[],hist:[],totMes:0};gcC.aguard.unshift({desc:ped.desc,para:ped.para,pedEm:'agora',motivo:ped.motivo,status:'AGUARDANDO CONTAGEM'});gcRender();toast('Pedido para '+ped.para,'ok');vibra();
-        v9Api({acao:'ctaPedir',sku:ped.sku,para:ped.para,motivo:ped.motivo},function(){gcCarregar();},function(){toast('⚠️ A contagem de '+ped.desc+' não foi pedida (falha de conexão). Peça de novo.','err');gcCarregar();});};
+        var ped={sku:p.sku,desc:p.desc,para:gcPara,motivo:$('gcMot').value};gcProd=null;gcAbrirK=0;gcC=gcC||{aguard:[],decidir:[],hist:[],totMes:0};
+        if(gcJa){var mud=gcJa.para!==ped.para;gcJa.para=ped.para;gcRender();toast(mud?'Passado para '+ped.para:'Lembrete enviado para '+ped.para,'ok');vibra();} // v167: não cria pedido em dobro — passa para a outra pessoa ou só lembra
+        else{gcC.aguard.unshift({sku:ped.sku,desc:ped.desc,para:ped.para,pedEm:'agora',motivo:ped.motivo,status:'AGUARDANDO CONTAGEM'});gcRender();toast('Pedido para '+ped.para,'ok');vibra();}
+        v9Api({acao:'ctaPedir',sku:ped.sku,para:ped.para,motivo:ped.motivo,forcar:gcJa?'1':''},function(){gcCarregar();},function(){toast('⚠️ A contagem de '+ped.desc+' não foi pedida (falha de conexão). Peça de novo.','err');gcCarregar();});};
     }
     var h=document.createElement('div');h.className='v9Sub';h.textContent='PEDIDAS — AGUARDANDO CONTAGEM';box.appendChild(h);
     var ul=document.createElement('ul');ul.className='v9L';if(!c.aguard.length)ul.innerHTML='<li class="dica">Nenhuma aguardando.</li>';
