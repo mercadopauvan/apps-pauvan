@@ -3208,12 +3208,13 @@ function v9Otim(el,p,okMsg,sucesso,falhou){ // v123.2: some da tela na hora; gra
   api(p).then(function(r){if(r&&r.ok){if(sucesso)sucesso(r);}else volta(r);}).catch(function(){volta(null);});
 }
 function v9Api(p,ok,falha){p.quem=quem;p.token=token;return api(p).then(function(r){if(r&&r.ok)ok(r);else{v9Erro(r);if(falha)falha(r);}}).catch(function(){toast('Sem conexão — tente de novo','err');if(falha)falha(null);});}
-function v9Busca(inId,resId,cb){ // busca pelo nome em todos os produtos (ou SKU / código digitado)
+function v9Busca(inId,resId,cb,um){ // busca pelo nome em todos os produtos (ou SKU / código digitado)
   var tx=$(inId).value.trim(),ul=$(resId);if(!tx){toast('Digite o nome ou bipe','err');return;}
   if(/^\d{3,14}$/.test(tx)){ul.innerHTML='';$(inId).value='';cb(/^\d{8,14}$/.test(tx)?{codigo:tx}:{sku:tx});return;}
   ul.innerHTML='<li class="dica">Procurando…</li>';
   api({acao:'buscarNome',texto:tx,kg:'todos'}).then(function(r){
     ul.innerHTML='';var its=(r&&r.itens)||[];if(!its.length){ul.innerHTML='<li class="dica">Nada encontrado</li>';return;}
+    if(um&&its.length===1){ul.innerHTML='';$(inId).value='';cb({sku:its[0].sku,desc:its[0].desc});return;} // v166: um resultado só abre direto
     its.forEach(function(it){var li=document.createElement('li');li.innerHTML=esc(it.desc)+'<small>SKU '+esc(it.sku)+'</small>';li.onclick=function(){ul.innerHTML='';$(inId).value='';cb({sku:it.sku,desc:it.desc});};ul.appendChild(li);});
   }).catch(function(){ul.innerHTML='';toast('Sem conexão','err');});
 }
@@ -3333,8 +3334,8 @@ function gcRender(){
   var tb=$('gcTabs'),box=$('gcLista');box.innerHTML='';var c=gcC||{aguard:[],decidir:[],hist:[],totMes:0};
   tb.innerHTML='';[['PEDIR','PEDIR',c.aguard.length],['DECIDIR','A DECIDIR',c.decidir.length],['HIST','HISTÓRICO',0]].forEach(function(t){var b=document.createElement('button');b.type='button';b.className=gcAba===t[0]?'on':'';b.textContent=t[1]+(t[2]?' ('+t[2]+')':'');b.onclick=function(){gcAba=t[0];gcRender();};tb.appendChild(b);});
   if(gcAba==='PEDIR'){
-    box.innerHTML='<div class="v9Busca"><input id="gcIn" type="search" placeholder="nome do produto ou SKU" enterkeyhint="search"><button type="button" onclick="v9Busca(\'gcIn\',\'gcRes\',gcAbrir)">🔎</button><button type="button" onclick="escanear(\'fotoGC\')">📷</button></div><ul class="v9Res" id="gcRes"></ul><div id="gcProdBox"></div>';
-    $('gcIn').onkeydown=function(e){if(e.key==='Enter')v9Busca('gcIn','gcRes',gcAbrir);};
+    box.innerHTML='<div class="v9Busca"><input id="gcIn" type="search" placeholder="nome do produto ou SKU" enterkeyhint="search"><button type="button" onclick="v9Busca(\'gcIn\',\'gcRes\',gcAbrir,1)">🔎</button><button type="button" onclick="escanear(\'fotoGC\')">📷</button></div><ul class="v9Res" id="gcRes"></ul><div id="gcProdBox"></div>';
+    $('gcIn').onkeydown=function(e){if(e.key==='Enter')v9Busca('gcIn','gcRes',gcAbrir,1);};
     if(gcProd){var p=gcProd,d=$('gcProdBox');
       d.innerHTML='<div class="v9Box"><div class="v9D">'+esc(p.desc)+'</div><div class="v9M">SKU '+esc(p.sku)+(p.local?' · 📍 '+esc(p.local):'')+(p.rep?' · repõe: '+esc(p.rep):'')+'</div>'
         +'<div class="gcNums"><div>SALDO NO SISTEMA<b>'+(p._load?'…':(p.saldo==null?'—':gcNum(p.saldo)))+'</b><small>arquivo '+esc(p.saldoEm||'')+'</small></div><div>VENDE POR DIA<b>'+(p._load?'…':(p.media===''||p.media==null?'—':gcNum(p.media)))+'</b><small>média</small></div></div>'
