@@ -706,6 +706,7 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 <!-- 4. REBAIXAS -->
 <section class="tela" id="tReb">
   <div class="faixa rebaixas"><span id="faixaReb"></span><button onclick="irTipo()">TROCAR</button></div>
+  <ul class="reb" id="rebSS"></ul>
   <p class="dica" style="text-align:left;margin:0 0 10px">Toque na rebaixa que terminou e diga o motivo.</p>
   <ul class="reb" id="rebLista"></ul>
   <div class="sub">Encerradas recentemente</div>
@@ -1124,14 +1125,15 @@ function irReb(){
   renderReb();carregarReb();
 }
 function carregarReb(){
-  api({acao:'rebaixas',quem:quem}).then(function(r){if(r&&r.ok){rebCache={vigentes:r.vigentes||[],encerradas:r.encerradas||[],meus:r.meus||[],verTudo:!!r.verTudo};try{localStorage.setItem('ci_reb',JSON.stringify(rebCache));}catch(e){}renderReb();}}).catch(function(){});
+  api({acao:'rebaixas',quem:quem}).then(function(r){if(r&&r.ok){rebCache={vigentes:r.vigentes||[],encerradas:r.encerradas||[],semSaldo:r.semSaldo||[],meus:r.meus||[],verTudo:!!r.verTudo};try{localStorage.setItem('ci_reb',JSON.stringify(rebCache));}catch(e){}renderReb();}}).catch(function(){});
 }
 function semAc(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 function ehMeu(rep){var a=semAc(rep).toLowerCase().trim(),b=semAc(quem||'').toLowerCase().trim();return !!b&&(a===b||a.split(/\s*\/\s*/).indexOf(b)>=0);} // v57
 function brl(v){return 'R$ '+Number(v||0).toFixed(2).replace('.',',');}
 function renderReb(){
-  var ul=$('rebLista'),ue=$('rebEnc');ul.innerHTML='';ue.innerHTML='';
+  var ul=$('rebLista'),ue=$('rebEnc');ul.innerHTML='';ue.innerHTML='';$('rebSS').innerHTML='';
   if(!rebCache){ul.innerHTML='<li class="dica">Carregando…</li>';return;}
+  renderRss();
   if(!rebCache.vigentes.length)ul.innerHTML='<li class="dica">Nenhuma rebaixa vigente.</li>';
   var tudo=!!rebCache.verTudo,grupos={},ordem=[]; // v57: agrupa por repositora -> local (cadastro da VALIDADE PRODUTOS)
   function dv(x){return String(x.validade||'').split('/').reverse().join('');}
@@ -1158,6 +1160,30 @@ function renderReb(){
     var b=li.querySelector('.desf');b.onclick=function(ev){ev.stopPropagation();if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='DESFAZER? TOQUE DE NOVO';setTimeout(function(){b.dataset.c='';b.textContent='DESFAZER';},3000);return;}b.textContent='…';api({acao:'reabrirRebaixa',id:it.id,token:token}).then(function(x){toast(x.ok?'Rebaixa reaberta':'Não deu para desfazer',x.ok?'ok':'err');carregarReb();}).catch(function(e){toast('Erro: '+e,'err');});};
     ue.appendChild(li);
   });
+}
+// v168: REBAIXA SEM SALDO — produto com rebaixa ativa e saldo zero no sistema: quem repõe confere na gôndola
+var rssAberto='';
+function renderRss(){
+  var ul=$('rebSS');ul.innerHTML='';var tudo=!!rebCache.verTudo,l=(rebCache.semSaldo||[]).filter(function(it){return tudo||ehMeu(it.rep);});
+  if(!l.length)return;
+  var h=document.createElement('li');h.className='grp';h.style.cssText='background:#fef3c7;color:#78350f;cursor:default';h.innerHTML='<span>🔎 REBAIXA SEM SALDO — CONFIRA NA GÔNDOLA</span><small>'+l.length+'</small>';ul.appendChild(h);
+  l.forEach(function(it){
+    var li=document.createElement('li');li.style.borderColor='#f59e0b';var ab=rssAberto===it.id;
+    li.innerHTML='<div class="d">'+esc(it.desc)+'</div><div class="m">SKU '+esc(it.sku)+(it.local?' · 📍 '+esc(it.local):'')+(tudo?' · repõe: '+esc(it.rep):'')+' · desde '+esc(String(it.data).slice(0,5))+'</div>'
+      +'<div class="m" style="color:#78350f">O sistema diz que acabou. Ainda tem na loja?</div>'
+      +'<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="rssA" style="flex:1;padding:13px 6px;border:0;border-radius:12px;background:#6d28d9;color:#fff;font-weight:800;font-size:15px">ACABOU</button><button type="button" class="rssT" style="flex:1;padding:13px 6px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-weight:800;font-size:15px">TEM NA LOJA</button></div>'
+      +(ab?'<div style="margin-top:10px"><div class="m" style="font-weight:700;color:#0f766e">Quantas tem? (área de venda + estoque)</div><div style="display:flex;gap:8px;margin-top:6px"><input type="text" inputmode="decimal" class="rssQ" placeholder="quantidade" style="flex:1;font-size:20px;padding:10px;border:2px solid #0f766e;border-radius:12px;text-align:center"><button type="button" class="rssE" style="padding:10px 16px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-weight:800">ENVIAR</button></div></div>':'');
+    var bA=li.querySelector('.rssA');bA.onclick=function(){if(bA.dataset.c!=='1'){bA.dataset.c='1';bA.textContent='ACABOU? TOQUE DE NOVO';setTimeout(function(){bA.dataset.c='';bA.textContent='ACABOU';},3000);return;}rssEnviar(it,'ACABOU','');};
+    li.querySelector('.rssT').onclick=function(){rssAberto=ab?'':it.id;renderRss();if(!ab)setTimeout(function(){var q=$('rebSS').querySelector('.rssQ');if(q)q.focus();},80);vibra();};
+    if(ab){li.querySelector('.rssE').onclick=function(){var q=li.querySelector('.rssQ').value.trim().replace(',','.');if(q===''||isNaN(Number(q))||Number(q)<=0){toast('Digite quantas tem. Se não tem nenhuma, toque em ACABOU','err');return;}rssEnviar(it,'TEM',q);};}
+    ul.appendChild(li);
+  });
+}
+function rssEnviar(it,resp,qtd){ // some na hora e grava por trás; se falhar, volta com aviso
+  var pos=rebCache.semSaldo.indexOf(it);if(pos>=0)rebCache.semSaldo.splice(pos,1);rssAberto='';renderRss();vibra();
+  toast(resp==='ACABOU'?'Registrado: acabou — a rebaixa será encerrada':'Enviado para o Celio: '+String(qtd).replace('.',',')+' na loja','ok');
+  var volta=function(msg){if(rebCache.semSaldo.indexOf(it)<0){rebCache.semSaldo.splice(Math.max(pos,0),0,it);renderRss();}toast('⚠️ Não gravou'+(msg?': '+msg:'')+' — o produto voltou para a lista','err');};
+  api({acao:'rssResponder',id:it.id,resp:resp,qtd:qtd,token:token,quem:quem}).then(function(r){if(r&&r.ok){carregarReb();}else volta(r&&r.erro||'');}).catch(function(){volta('sem internet');});
 }
 function abrirReb(it){
   rebAtual=it;motReb=null;$('rebDesc').textContent=it.desc;$('rebInfo').textContent=brl(it.de)+' → '+brl(it.por)+' · validade '+it.validade+(it.qtd?' · '+it.qtd+' un':'');
@@ -2519,7 +2545,7 @@ function renderHome(){
     if(d[0]!==grupo){grupo=d[0];var t=document.createElement('h3');t.textContent=grupo;box.appendChild(t);}
     var sub=d[2];
     if(a==='CONFERENCIA'&&resumoCache.conf!=null)sub=resumoCache.conf?(resumoCache.conf+(resumoCache.conf===1?' nota esperando':' notas esperando')):'nenhuma nota esperando';
-    if(a==='REBAIXAS'&&resumoCache.reb!=null)sub=resumoCache.reb?(resumoCache.reb+(resumoCache.reb===1?' vigente':' vigentes')):'nenhuma vigente';
+    if(a==='REBAIXAS'&&resumoCache.reb!=null)sub=(resumoCache.reb?(resumoCache.reb+(resumoCache.reb===1?' vigente':' vigentes')):'nenhuma vigente')+(resumoCache.rss?' · 🔎 '+resumoCache.rss+' sem saldo para conferir':''); // v168
     if(a==='SEMVENDA'&&resumoCache.psv)sub=resumoCache.psv; // v87
     if(a==='PRECOS_OFF'&&resumoCache.poff!=null)sub=(resumoCache.poff?resumoCache.poff+' para etiquetar':'nenhuma etiqueta pendente')+(resumoCache.poffConf?' · '+resumoCache.poffConf+' aguardando ativação':''); // v76
     var b=document.createElement('button');b.className='nhR';
