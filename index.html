@@ -774,6 +774,9 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
   <ul class="cnf" id="cnfLista"></ul>
   <div class="sub">Conferidas recentemente</div>
   <ul class="cnf" id="cnfConc"></ul>
+  <div id="cnfBuscaBox" style="display:none"><div class="sub">🔎 Ver nota já conferida</div>
+  <div class="v9Busca"><input id="cnfBuscaIn" type="search" placeholder="número da nota ou fornecedor" enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter')cnfBuscar()"><button type="button" onclick="cnfBuscar()">🔎</button></div>
+  <ul class="cnf" id="cnfBuscaRes"></ul></div>
 </section>
 
 <!-- 6b. CONFERÊNCIA — itens da nota -->
@@ -2279,8 +2282,9 @@ function cnfLi(o,conc){
   li.onclick=function(){abrirConfNF(o.idNf);};avLigar(li,o.idNf); // v93
   return li;
 }
+function cnfBuscar(){var t=$('cnfBuscaIn').value.trim(),u=$('cnfBuscaRes');if(t.length<2)return toast('Digite o número da nota ou o fornecedor','err');u.innerHTML='<li class="dia">procurando…</li>';api({acao:'conferencias',quem:quem,buscar:t}).then(function(r){u.innerHTML='';var l=(r&&r.achadas)||[];if(!l.length){u.innerHTML='<li class="dia">nenhuma nota conferida encontrada</li>';return;}l.forEach(function(o){u.appendChild(cnfLi(o,true));});}).catch(function(){u.innerHTML='';toast('Sem conexão','err');});} // v174: o Celio acha uma nota já conferida (as recentes só mostram 3 dias)
 function renderConf(){
-  var a=$('cnfLista'),b=$('cnfConc');a.innerHTML='';b.innerHTML='';
+  var a=$('cnfLista'),b=$('cnfConc');a.innerHTML='';b.innerHTML='';try{$('cnfBuscaBox').style.display=semAc(quem||'').toLowerCase().trim()==='celio'?'':'none';}catch(e){}
   if(!confCache){a.innerHTML='<p class="dica">Carregando…</p>';return;}
   if(!confCache.pendentes.length)a.innerHTML='<p class="dica">Nenhuma nota para conferir agora.</p>';
   // v47: notas da mesma empresa (ou de empresas que chegam juntas) ficam agrupadas
