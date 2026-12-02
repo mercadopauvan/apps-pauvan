@@ -3665,9 +3665,13 @@ function decRender(){
   its.forEach(function(o){box.appendChild(decCard(o));});
 }
 // v169 (Celio 29/11/2026): quanto vendeu desde a contagem e a nova previsão de sobra (atualiza todo dia com as vendas diárias)
-function decVend(v){if(!v)return '';var n=function(x){return String(x).replace('.',',');},a=v.antes===''||v.antes==null?null:Number(v.antes),st='',cor='#334155',bg='#f1f5f9';
+function decVend(v){if(!v)return '';var n=function(x){return String(x).replace('.',',');},a=v.antes===''||v.antes==null?null:Number(v.antes),st='',cor='#334155',bg='#f1f5f9',m30=v.modo==='30D',ach=v.rot==='achado';
   if(a!=null&&!isNaN(a)&&v.nova!=null){if(v.nova>a+1){st='⚠️ vendendo abaixo do esperado — considerar rebaixe';cor='#9a3412';bg='#fff7ed';}else if(v.nova<a-1){st='✅ vendendo acima do esperado';cor='#065f46';bg='#ecfdf5';}else st='➡️ vendendo no ritmo esperado';}
-  return '<div class="decAl" style="background:'+bg+';color:'+cor+'">📈 <b>Desde a contagem</b> ('+esc(v.desde)+' a '+esc(v.ate)+', '+v.dias+(v.dias>1?' dias':' dia')+'): vendeu <b>'+n(v.qtd)+' un</b>'+(v.est!=null?' · deve ter <b>'+n(v.est)+' un</b> na loja':'')+(v.sis!=null?' · sistema hoje '+n(v.sis)+' un':'')+'<br>ritmo '+n(v.ritmo)+' un/dia · nova previsão: sobra <b>'+(v.nova!=null?v.nova:'?')+'</b>'+(a!=null&&!isNaN(a)?' (na contagem: '+a+')':'')+(st?'<br>'+st:'')+'</div>';}
+  var l1='📈 <b>'+(m30?'Últimos 30 dias':(ach?'Desde que foi achado':'Desde a contagem'))+'</b> ('+esc(v.desde)+' a '+esc(v.ate)+(m30?'':', '+v.dias+(v.dias>1?' dias':' dia'))+'): vendeu <b>'+n(v.qtd)+' un</b>'; // v178: aparece em todo cartão de rebaixa
+  if(m30){if(v.contado!=null)l1+=' · '+(ach?'achado':'contado')+' <b>'+n(v.contado)+' un</b>'+(v.contEm?' em '+esc(v.contEm):'');}else if(v.est!=null)l1+=' · deve ter <b>'+n(v.est)+' un</b> na loja';
+  if(v.sis!=null)l1+=' · sistema hoje '+n(v.sis)+' un';
+  var l2='ritmo '+n(v.ritmo)+' un/dia'+(v.r30&&!m30?' (dos últimos 30 dias)':'')+' · nova previsão: sobra <b>'+(v.nova!=null?v.nova:'?')+'</b>'+(a!=null&&!isNaN(a)?' ('+(m30&&v.contado==null?'antes':(ach?'quando achou':'na contagem'))+': '+a+')':'')+(m30&&v.contado==null?' · pelo saldo do sistema, sem contagem':'');
+  return '<div class="decAl" style="background:'+bg+';color:'+cor+'">'+l1+'<br>'+l2+(st?'<br>'+st:'')+'</div>';}
 function decPill(t){return '<span class="decPill">'+t+'</span>';}
 function decSisTxt(k){k=String(k||'');var a=[],p=k.match(/PEPS (\d\d\/\d\d):\s*(?:(\d+)\s*UN no lote)?[,\s]*(?:deve sobrar (\d+))?/i),s=k.match(/saldo sistema (\d+)/i)||k.match(/(\d+)\s*UN SALDO SISTEMA/i);if(s)a.push('saldo '+Number(s[1])+' un');if(p){if(p[2])a.push(Number(p[2])+' un no lote');if(p[3]!=null)a.push('deve sobrar '+p[3]);a.push('PEPS '+p[1]);}if(/LOTE CONFERIDO/i.test(k))a.push('lote conferido');return a.join(' · ');} // v143
 function decOrg(o){var g=o.org;if(!g)return '';var nm=function(v){return v==null||v===''||isNaN(v)?'?':v;};
