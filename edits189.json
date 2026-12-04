@@ -1,0 +1,1 @@
+[["var APPSUPA_FN = APPSUPA_URL + '/functions/v1/app';", "function appSupaFn_() { return APPSUPA_URL + '/functions/v1/app'; } // v189: montado na hora de usar (na v188 era montado antes de APPSUPA_URL existir e saía \"undefined/...\")", 1], ["var r = UrlFetchApp.fetch(APPSUPA_FN, {", "var r = UrlFetchApp.fetch(appSupaFn_(), {", 1]]
