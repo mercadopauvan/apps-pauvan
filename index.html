@@ -1046,17 +1046,21 @@ function apiAS(p){
 }
 /* v190: banco novo (Supabase). As ações da lista SUPA_RE vão direto para a função do banco (mais rápido); se ela disser para voltar
    (piloto desligado, sessão que ela não reconhece) ou não responder numa leitura, a chamada vai pelo caminho de sempre (Apps Script). Gravação nunca é repetida às cegas. */
-var SUPA_FN='https://femgccunajvbadimfrmo.supabase.co/functions/v1/app',SUPA_RE=/^cont(Tela|Cfg|Cmd)$/,supaOff=0,supaQuente=0;
+var SUPA_FN='https://femgccunajvbadimfrmo.supabase.co/functions/v1/app',supaOff={},supaQuente={};
+/* v191: por módulo. re = ações que vão direto; le = as que só leem (essas caem no Apps Script também quando a função não responde) */
+var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:/^etq(Info|Pedir|Meus|Cancelar|Fila|Acao)$/,le:/^etq(Info|Meus|Fila)$/}];
+function supaMod(a){a=String(a||'');for(var i=0;i<SUPA_MODS.length;i++)if(SUPA_MODS[i].re.test(a))return SUPA_MODS[i];return null;}
 function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
-function supaAquece(){if(!/^https?:/.test(API_URL)||Date.now()<supaOff||Date.now()-supaQuente<40000)return;supaQuente=Date.now();try{supaPost({acao:'aquecer',telas:['contTela']}).catch(function(){});}catch(e){}}
+function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
 function api(p){
-  if(!p||!SUPA_RE.test(String(p.acao||''))||Date.now()<supaOff||(window.google&&google.script&&google.script.run))return apiAS(p);
-  var le=p.acao==='contTela';
+  var m=p&&supaMod(p.acao);
+  if(!m||Date.now()<(supaOff[m.n]||0)||(window.google&&google.script&&google.script.run))return apiAS(p);
+  var le=m.le.test(String(p.acao)),seguro=le||(p.acao==='etqPedir'&&!!p.id); /* etqPedir com id não duplica se for repetido */
   return supaPost(p).then(function(r){
-    if(r&&r.voltar){supaOff=Date.now()+300000;return apiAS(p);}
-    if(r&&!r.ok&&(r.reauth||(le&&/^app/.test(String(r.erro||'')))))return apiAS(p);
-    supaQuente=Date.now();return r;
-  },function(e){if(le){supaOff=Date.now()+60000;return apiAS(p);}throw e;});
+    if(r&&r.voltar){supaOff[m.n]=Date.now()+300000;return apiAS(p);}
+    if(r&&!r.ok&&(r.reauth||(seguro&&/^app/.test(String(r.erro||'')))))return apiAS(p);
+    supaQuente[m.n]=Date.now();return r;
+  },function(e){if(seguro){supaOff[m.n]=Date.now()+60000;return apiAS(p);}throw e;});
 }
 function $(id){return document.getElementById(id);}
 function toast(msg,cls){var t=$('toast');t.textContent=msg;t.className='toast on '+(cls||'');clearTimeout(t._h);t._h=setTimeout(function(){t.className='toast';},/^⚠️/.test(String(msg))?7000:1800);}
@@ -3270,7 +3274,7 @@ function v9Busca(inId,resId,cb,um){ // busca pelo nome em todos os produtos (ou 
   }).catch(function(){ul.innerHTML='';toast('Sem conexão','err');});
 }
 var etProd=null,etTam='PEQUENA',etQtd=1,etMeusC=null;
-function irET(){pararCamera();$('faixaET').textContent='🏷️ ETIQUETA · '+quem;mostrar('tET');etProd=null;etRender();etCarregar();}
+function irET(){supaAquece(['etqMeus','etqInfo']);pararCamera();$('faixaET').textContent='🏷️ ETIQUETA · '+quem;mostrar('tET');etProd=null;etRender();etCarregar();}
 function etCarregar(){v9Api({acao:'etqMeus'},function(r){etMeusC=r.itens||[];etRenderMeus();});}
 function etAbrir(q){toast('Buscando o produto…');v9Api({acao:'etqInfo',codigo:q.codigo||'',sku:q.sku||''},function(r){etProd=r;etTam='PEQUENA';etQtd=1;etRender();vibra();});}
 SCAN_CB.fotoET=function(cod){vibra();etAbrir({codigo:cod});};
@@ -3298,7 +3302,7 @@ function etRenderMeus(){
 }
 // --- fila da Nath ---
 var efAba='FILA',efC=null,efSel={};
-function irEF(){pararCamera();$('faixaEF').textContent='🏷️ FILA · '+quem;mostrar('tEF');efSel={};efRender();efCarregar();}
+function irEF(){supaAquece(['etqFila']);pararCamera();$('faixaEF').textContent='🏷️ FILA · '+quem;mostrar('tEF');efSel={};efRender();efCarregar();}
 function efCarregar(){v9Api({acao:'etqFila'},function(r){efC=r;efRender();});}
 function efRender(){
   var tb=$('efTabs'),box=$('efLista'),ac=$('efAcoes'),av=$('efAviso');box.innerHTML='';ac.innerHTML='';av.innerHTML='';
