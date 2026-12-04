@@ -1038,11 +1038,25 @@ var PESSOAS = [];
 try{PESSOAS=JSON.parse(localStorage.getItem('ci_pessoas')||'[]')||[];}catch(e){}
 var token = null, appsOk = false, appsCache = [], motivoAtual = null, fotoAtual = '', fotoAtual2 = '', gruposCache = [], tipoAtual = null, quem = null, produtoAtual = null, lendo = false, stream = null, zx = null, ultimoCod = '', ultimoT = 0;
 
-function api(p){
+function apiAS(p){
   if (window.google && google.script && google.script.run) {
     return new Promise(function(res,rej){ google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(p); });
   }
   return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p),redirect:'follow'}).then(function(r){return r.json();});
+}
+/* v190: banco novo (Supabase). As ações da lista SUPA_RE vão direto para a função do banco (mais rápido); se ela disser para voltar
+   (piloto desligado, sessão que ela não reconhece) ou não responder numa leitura, a chamada vai pelo caminho de sempre (Apps Script). Gravação nunca é repetida às cegas. */
+var SUPA_FN='https://femgccunajvbadimfrmo.supabase.co/functions/v1/app',SUPA_RE=/^cont(Tela|Cfg|Cmd)$/,supaOff=0,supaQuente=0;
+function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
+function supaAquece(){if(!/^https?:/.test(API_URL)||Date.now()<supaOff||Date.now()-supaQuente<40000)return;supaQuente=Date.now();try{supaPost({acao:'aquecer',telas:['contTela']}).catch(function(){});}catch(e){}}
+function api(p){
+  if(!p||!SUPA_RE.test(String(p.acao||''))||Date.now()<supaOff||(window.google&&google.script&&google.script.run))return apiAS(p);
+  var le=p.acao==='contTela';
+  return supaPost(p).then(function(r){
+    if(r&&r.voltar){supaOff=Date.now()+300000;return apiAS(p);}
+    if(r&&!r.ok&&(r.reauth||(le&&/^app/.test(String(r.erro||'')))))return apiAS(p);
+    supaQuente=Date.now();return r;
+  },function(e){if(le){supaOff=Date.now()+60000;return apiAS(p);}throw e;});
 }
 function $(id){return document.getElementById(id);}
 function toast(msg,cls){var t=$('toast');t.textContent=msg;t.className='toast on '+(cls||'');clearTimeout(t._h);t._h=setTimeout(function(){t.className='toast';},/^⚠️/.test(String(msg))?7000:1800);}
@@ -3860,14 +3874,15 @@ function agcDatas(){var h=new Date();h.setHours(0,0,0,0);var a=new Date(h);a.set
   return {DIA:AGC_DS[a.getDay()].slice(0,3)+' '+agcDd(a),SEMANA:'Seg '+agcDd(s),MES:AGC_DS[m.getDay()].slice(0,3)+' '+agcDd(m)};}
 // ----- v144: 🌡️ TEMPERATURA DO CONTAINER (Gestão, só o Celio) — leitura pelo programa do ponto no PC do servidor -----
 var ctD=null,ctPer='12h',ctTimer=null,ctEnv=false,ctComp='3'; /* v153: ctComp '3' = container · 'CERV' = cervejeira */
-function ctBtn(){var u=null;try{u=JSON.parse(localStorage.getItem('ctUlt')||'null');}catch(e){}var sub='compartimento 3 e cervejeira · temperatura e avisos';if(u&&u.temp!==undefined&&u.temp!==''&&Date.now()-u.t<3*3600000)sub='compartimento 3 · '+String(u.temp).replace('.',',')+' °C às '+String(u.quando||'').slice(11,16);
+function ctBtn(){supaAquece();var u=null;try{u=JSON.parse(localStorage.getItem('ctUlt')||'null');}catch(e){}var sub='compartimento 3 e cervejeira · temperatura e avisos';if(u&&u.temp!==undefined&&u.temp!==''&&Date.now()-u.t<3*3600000)sub='compartimento 3 · '+String(u.temp).replace('.',',')+' °C às '+String(u.quando||'').slice(11,16);
   var b=document.createElement('button');b.className='nhR';b.innerHTML='<span class="ib" style="background:#0e7490"><svg viewBox="0 0 24 24" style="width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 17.5v-5"/></svg></span><span><b>Temperatura do container e cervejeira</b><i>'+esc(sub)+'</i></span><span class="ar">›</span>';b.onclick=function(){vibra();irCONT();};return b;}
 function irCONT(){pararCamera();mostrar('tCONT');ctRender();ctCarregar();clearInterval(ctTimer);ctTimer=setInterval(function(){if($('tCONT').classList.contains('on'))ctCarregar(true);else clearInterval(ctTimer);},60000);}
-function ctCarregar(quieto){var cp=ctComp;v9Api({acao:'contTela',periodo:ctPer,comp:cp},function(r){if(cp!==ctComp)return;ctD=r;try{if(r.ult&&cp==='3')localStorage.setItem('ctUlt',JSON.stringify(r.ult));}catch(e){}ctRender();},function(){if(!quieto&&!ctD)$('ctBox').innerHTML='<div class="pdVaz">Não consegui carregar. Toque em VOLTAR e entre de novo.</div>';});}
+function ctCarregar(quieto){var cp=ctComp,pr=ctPer;v9Api({acao:'contTela',periodo:pr,comp:cp},function(r){ctMem[cp+'|'+pr]=r;if(cp!==ctComp||pr!==ctPer)return;ctD=r;try{if(r.ult&&cp==='3')localStorage.setItem('ctUlt',JSON.stringify(r.ult));}catch(e){}ctRender();},function(){if(!quieto&&!ctD)$('ctBox').innerHTML='<div class="pdVaz">Não consegui carregar. Toque em VOLTAR e entre de novo.</div>';});}
 function ctHoje(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();}
 function ctN(v){return String(Math.round(Number(v)*10)/10).replace('.',',');}
 function ctHa(ms){var m=Math.round(ms/60000);if(m<1)return 'agora';if(m<60)return 'há '+m+' min';var h=Math.floor(m/60);if(h<24)return 'há '+h+' h'+(m%60?' '+(m%60)+' min':'');return 'há '+Math.floor(h/24)+' dia'+(h>=48?'s':'');}
-function ctAba(c){vibra();if(c===ctComp)return;ctComp=c;ctD=null;ctRender();ctCarregar();}
+var ctMem={}; /* v190: última resposta de cada aba/período — a troca de aba mostra na hora e atualiza por trás */
+function ctAba(c){vibra();if(c===ctComp)return;ctComp=c;ctD=ctMem[c+'|'+ctPer]||null;ctRender();ctCarregar(!!ctD);}
 function ctAbas(){return '<div class="ctAbas"><button type="button" class="'+(ctComp==='3'?'on':'')+'" onclick="ctAba(\'3\')">📦 Container · C3</button><button type="button" class="'+(ctComp==='CERV'?'on':'')+'" onclick="ctAba(\'CERV\')">🍺 Cervejeira</button></div>';}
 function ctRender(){var box=$('ctBox');if(!ctD){box.innerHTML=ctAbas()+'<div class="pdVaz">Carregando…</div>';return;}
   if(ctComp==='CERV'){box.innerHTML=ctAbas()+ctCerv();return;}
