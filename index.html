@@ -2499,7 +2499,7 @@ function comboItens(id){return (confNF&&confNF.itens||[]).filter(function(i){ret
 function comboLi(i,nf){
   var its=comboItens(i.combo.id),pend=its.filter(function(x){return x.status==='PENDENTE';}).length,dv=its.some(function(x){return x.diverg&&x.status==='CONFERIDO';}),nv=!pend&&its.every(function(x){return x.status==='NAO VEIO'||x.status==='RECUSADO';});
   var li=document.createElement('li');li.className='combo '+(pend?'pd':(nv?'nv':'ok'))+(dv?' dv':'');
-  var h='<div class="cbCab"><div class="d">'+esc(i.combo.nome)+' <span class="b combo">COMBO</span><small>'+(i.combo.cod?'cód. do pack '+esc(i.combo.cod)+' · ':'')+its.length+' produtos dentro</small></div><span class="st">'+(dv?(nf.status==='CONCLUIDA'?'RECONTAR':'NÃO CONFERE'):(pend?(pend<its.length?(its.length-pend)+' de '+its.length:(nf.status==='CONCLUIDA'?'RECONTAR':'conferir')):(nv?'NÃO VEIO':'✓')))+'</span></div>';
+  var h='<div class="cbCab"><div class="d">'+esc(i.combo.nome)+' <span class="b combo">COMBO</span><small>'+(i.combo.cod?'cód. do pack '+esc(i.combo.cod)+' · ':'')+(its.length>1?its.length+' produtos dentro':'pack de um produto só')+'</small></div><span class="st">'+(dv?(nf.status==='CONCLUIDA'?'RECONTAR':'NÃO CONFERE'):(pend?(pend<its.length?(its.length-pend)+' de '+its.length:(nf.status==='CONCLUIDA'?'RECONTAR':'conferir')):(nv?'NÃO VEIO':'✓')))+'</span></div>';
   its.forEach(function(x){
     var cf=x.status==='CONFERIDO',cl=cf?(x.diverg?'dv':'ok'):(x.status==='PENDENTE'?'':'nv');
     var q=cf?(x.lotes||[]).map(function(l){return l.qtdDig+' '+unLote(l)+(l.validade&&l.validade!=='SEM VALIDADE'?' · val. '+l.validade:'');}).join(' + '):'';
@@ -2533,7 +2533,7 @@ function comboAutBox(){
 }
 function renderCombo(){
   var c=comboAt,box=$('cardCombo');if(!c)return;
-  box.innerHTML='<div class="desc">'+esc(c.nome)+' <span class="b combo">COMBO</span></div><div class="cod">'+(c.cod?'cód. do pack '+esc(c.cod)+' · ':'')+c.lin.length+' produtos dentro</div>'
+  box.innerHTML='<div class="desc">'+esc(c.nome)+' <span class="b combo">COMBO</span></div><div class="cod">'+(c.cod?'cód. do pack '+esc(c.cod)+' · ':'')+(c.lin.length>1?c.lin.length+' produtos dentro':'pack de um produto só')+'</div>'
     +'<div class="cbP"><div class="cbT">Quantos packs chegaram?</div><div class="cbPk"><button type="button" id="cbMenos">−</button><input id="cbPacks" type="text" inputmode="numeric" placeholder="conte os packs" autocomplete="off"><button type="button" id="cbMais">+</button></div><div class="cbD">O app calcula as unidades de cada produto: packs × quantidade por pack. Se um pack veio aberto ou faltando, corrija só aquele produto.</div></div>'
     +'<div id="cbLin"></div>'
     +'<div id="cbAut" style="display:none"><div class="dica" style="text-align:left;margin:8px 0 4px;color:#b45309;font-weight:700">⚠ Validade com menos de 30 dias — quem autorizou receber?</div><div class="formas" id="cbAutBt"></div></div>'
