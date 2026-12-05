@@ -200,6 +200,16 @@ ul.citens li.ok{border-color:#15803d;background:#f0fdf4} ul.citens li.ok .st{bac
 ul.citens li.nv{border-color:#b91c1c;background:#fef2f2} ul.citens li.nv .st{background:#b91c1c;color:#fff}
 ul.citens li.pd .st{background:var(--cinza);color:var(--muted)}
 ul.citens li.dv{border-color:#f59e0b;background:#fffbeb}
+ul.citens li.combo{display:block;border-color:#a5b4fc} ul.citens li.combo.ok{border-color:#15803d} ul.citens li.combo.nv{border-color:#b91c1c} ul.citens li.combo.dv{border-color:#f59e0b}
+.b.combo{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:#e0e7ff;color:#3730a3;vertical-align:1px}
+.cbCab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cbF{margin-top:8px;border:1px solid var(--borda);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f8fafc}.cbF.ok{background:#dcfce7;border-color:#86efac}.cbF.dv{background:#fffbeb;border-color:#f59e0b}.cbF.nv{background:#fef2f2;border-color:#fca5a5}
+.cbF .n{font-weight:600;font-size:14px;line-height:1.25;flex:1;min-width:0}.cbF .n small{display:block;font-weight:400;font-size:12px;color:var(--muted)}.cbF .c{font-weight:700;font-size:12px;white-space:nowrap;text-align:right}
+.cbP{border:2px solid var(--borda);border-radius:12px;padding:10px;margin:8px 0}.cbP.rec{border-color:#f59e0b;background:#fffbeb}.cbT{font-weight:700;font-size:15px;margin-bottom:8px}.cbD{font-size:13px;color:var(--muted);margin-top:6px}
+.cbN{font-weight:700;font-size:15px;line-height:1.25}.cbN small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}.cbR{background:#fef3c7;color:#92400e;font-weight:700;font-size:14px;border-radius:8px;padding:8px 10px;margin-top:8px}
+.cbPk{display:flex;gap:10px;align-items:center}.cbPk button{width:56px;height:52px;border-radius:12px;border:2px solid var(--borda);background:#fff;font-size:26px;font-weight:700;color:var(--txt)}.cbPk input{flex:1;min-width:0;height:52px;border:2px solid #0e7490;border-radius:12px;text-align:center;font-size:22px;font-weight:700}
+.cbOut{display:block;width:100%;margin-top:8px;background:none;border:0;color:#0e7490;font-size:13px;font-weight:700;text-align:left;padding:6px 0;text-decoration:underline}
+#fotoCombo{display:none}
 ul.citens li .q{font-size:12px;color:#15803d;font-weight:600}
 .formas{display:flex;gap:8px;margin:10px 0 6px}
 .formas button{flex:1;border:2px solid var(--borda);background:#fff;border-radius:12px;padding:12px 6px;font-size:15px;font-weight:700;color:var(--muted)}
@@ -793,6 +803,9 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
   <button class="btn concluir" id="btConcluir" onclick="concluirConf()">CONCLUIR CONFERÊNCIA</button>
 </section>
 
+<!-- v203: CARD DO COMBO (pack com produtos diferentes dentro) -->
+<div class="card" id="cardCombo"></div>
+<input type="file" id="fotoCombo" accept="image/*" capture="environment">
 <!-- CARD DE ITEM DA CONFERÊNCIA -->
 <div class="card" id="cardConf">
   <div class="desc" id="ccDesc"></div>
@@ -2406,10 +2419,11 @@ function renderConfNF(){
   var ordC=confNF.itens.map(function(i,k){return [i,k];}),todosC=confNF.itens.every(function(i){return i.status!=='PENDENTE';}),sepC=false; // v94: pendentes no topo, conferidos descendo
   var rkC=function(i){return i.diverg&&i.status==='CONFERIDO'?0:(i.status==='PENDENTE'?1:2);},ordenaC=(!todosC&&nf.status!=='CONCLUIDA')||confNF.itens.some(function(i){return i.diverg&&i.status==='CONFERIDO';}); // v96: divergentes no topo, depois pendentes
   if(ordenaC)ordC.sort(function(a,b){return rkC(a[0])-rkC(b[0])||a[1]-b[1];});
-  ordC.forEach(function(xC){var i=xC[0];
+  var vistoCb={};ordC.forEach(function(xC){var i=xC[0];
     if(i.status!=='PENDENTE')feitos++;
     if(i.grupoDe)return; // v95: o bonificado do mesmo produto conta junto na linha da compra
     if(ordenaC&&rkC(i)===2&&!sepC&&!f){sepC=true;var sp=document.createElement('li');sp.className='sepConf';sp.textContent='já conferidos';ul.appendChild(sp);}
+    if(i.combo){if(vistoCb[i.combo.id])return;if(f&&!comboFiltro(i,f))return;vistoCb[i.combo.id]=1;ul.appendChild(comboLi(i,nf));return;} // v203: os produtos de dentro de um combo viram um cartão só
     if(f&&semAc(i.produto).toUpperCase().indexOf(f)<0&&i.codigo.indexOf(f)<0&&i.sku.indexOf(f)<0)return;
     var li=document.createElement('li');
     var cls=i.status==='CONFERIDO'?'ok':(i.status==='NAO VEIO'||i.status==='RECUSADO'?'nv':'pd');if(i.diverg&&i.status==='CONFERIDO')cls+=' dv';
@@ -2470,12 +2484,126 @@ function lerFotoPara(inp,cb){
   img.onerror=function(){toast('Não deu para abrir a foto','err');};img.src=URL.createObjectURL(f);inp.value='';
 }
 SCAN_CB.fotoConf=function(cod){
+    var cbm=confNF.itens.filter(function(i){return i.combo&&i.combo.cod&&(i.combo.cod===cod||i.combo.cod===cod.replace(/^0+/,''));})[0];if(cbm){vibra();beep();abrirCombo(cbm.combo.id);return;} // v203: bipou o código do pack
     var it=confNF.itens.filter(function(i){return i.codigo===cod||i.codigo===cod.replace(/^0+/,'')||i.sku===cod;})[0];
-    if(it){vibra();beep();abrirConfItem(it);}else{$('confBusca').value=cod;renderConfNF();toast('Esse código não está nesta nota','err');}
+    if(it&&it.combo){vibra();beep();abrirCombo(it.combo.id);}else if(it){vibra();beep();abrirConfItem(it);}else{$('confBusca').value=cod;renderConfNF();toast('Esse código não está nesta nota','err');}
 };
 $('fotoConf').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fotoConf);});
 SCAN_CB.fotoCodEmb=function(cod){$('ccCodLido').value=cod;vibra();beep();checarCodLido();};
 $('fotoCodEmb').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fotoCodEmb);});
+/* ===== v203 — COMBO na conferência (regra do Celio, 05/12/2026): item da nota que é um pack com produtos diferentes dentro.
+   O servidor manda cada produto de dentro como um item normal com i.combo = {id, nome, cod, por, n, de}; aqui eles viram um cartão só.
+   A contagem continua às cegas: ela informa quantos packs chegaram e o app calcula as unidades de cada produto (packs × por pack). */
+var comboAt=null,comboBip=-1;
+function comboItens(id){return (confNF&&confNF.itens||[]).filter(function(i){return i.combo&&i.combo.id===id;}).sort(function(a,b){return a.combo.n-b.combo.n;});}
+function comboLi(i,nf){
+  var its=comboItens(i.combo.id),pend=its.filter(function(x){return x.status==='PENDENTE';}).length,dv=its.some(function(x){return x.diverg&&x.status==='CONFERIDO';}),nv=!pend&&its.every(function(x){return x.status==='NAO VEIO'||x.status==='RECUSADO';});
+  var li=document.createElement('li');li.className='combo '+(pend?'pd':(nv?'nv':'ok'))+(dv?' dv':'');
+  var h='<div class="cbCab"><div class="d">'+esc(i.combo.nome)+' <span class="b combo">COMBO</span><small>'+(i.combo.cod?'cód. do pack '+esc(i.combo.cod)+' · ':'')+its.length+' produtos dentro</small></div><span class="st">'+(dv?(nf.status==='CONCLUIDA'?'RECONTAR':'NÃO CONFERE'):(pend?(pend<its.length?(its.length-pend)+' de '+its.length:(nf.status==='CONCLUIDA'?'RECONTAR':'conferir')):(nv?'NÃO VEIO':'✓')))+'</span></div>';
+  its.forEach(function(x){
+    var cf=x.status==='CONFERIDO',cl=cf?(x.diverg?'dv':'ok'):(x.status==='PENDENTE'?'':'nv');
+    var q=cf?(x.lotes||[]).map(function(l){return l.qtdDig+' '+unLote(l)+(l.validade&&l.validade!=='SEM VALIDADE'?' · val. '+l.validade:'');}).join(' + '):'';
+    h+='<div class="cbF '+cl+'"><div class="n">'+esc(x.produto)+'<small>SKU '+esc(x.sku)+' · '+esc(x.combo.por)+' por pack'+(q?' · '+esc(q):'')+'</small></div><div class="c">'+(cf?(x.diverg?'não confere':'✓ conferido'):(x.status==='PENDENTE'?'conferir':esc(x.status.replace('NAO','NÃO'))))+'</div></div>';
+  });
+  li.innerHTML=h;li.onclick=function(){abrirCombo(i.combo.id);};return li;
+}
+function comboFiltro(i,f){return comboItens(i.combo.id).some(function(x){return semAc(x.produto).toUpperCase().indexOf(f)>=0||String(x.codigo).indexOf(f)>=0||String(x.sku).indexOf(f)>=0;})||semAc(i.combo.nome).toUpperCase().indexOf(f)>=0||String(i.combo.cod||'').indexOf(f)>=0;}
+function abrirCombo(id){
+  var its=comboItens(id);if(!its.length)return;
+  fecharConf();
+  var c0=its[0].combo;
+  comboAt={id:id,nome:c0.nome,cod:c0.cod,packs:'',aut:'',lin:its.map(function(i){
+    var ls=i.status==='CONFERIDO'?(i.lotes||[]):[],tot=ls.reduce(function(s,l){var f=parseFloat(l.fator),q=parseFloat(l.qtdDig)||0;return s+(l.forma==='CAIXA'&&f>0?q*f:q);},0);
+    return {it:i,por:Number(i.combo.por)||0,qtd:ls.length?String(Math.round(tot*1000)/1000):'',validade:ls.length?ls[0].validade:'',cod:ls.length&&ls[0].codLido||'',mexeu:false,tent:confReconte[i.idItem]===1?1:0,varias:ls.length>1};
+  })};
+  var pk=comboAt.lin.map(function(L){return L.qtd!==''&&L.por>0?parseFloat(L.qtd)/L.por:NaN;});
+  if(pk.length&&pk.every(function(x){return x===pk[0]&&x>0&&x===Math.round(x);}))comboAt.packs=String(pk[0]);
+  renderCombo();$('cardCombo').classList.add('on');
+  setTimeout(function(){var p=$('cbPacks');if(p&&!p.value)try{p.focus();}catch(e){}},80);
+}
+function fecharCombo(){comboAt=null;comboBip=-1;var c=$('cardCombo');c.classList.remove('on');c.innerHTML='';}
+function comboPacks(v){
+  var c=comboAt;if(!c)return;c.packs=v;var n=parseFloat(String(v).replace(',','.'));
+  c.lin.forEach(function(L,k){if(L.mexeu||L.varias)return;var st=L.it.status;if(st!=='PENDENTE'&&st!=='CONFERIDO')return;var nq=n>0&&L.por>0?String(Math.round(n*L.por*1000)/1000):'';if(nq!==L.qtd){L.qtd=nq;L.auto=true;}var q=$('cbQ'+k);if(q)q.value=L.qtd;});
+}
+function comboAutBox(){
+  var c=comboAt,box=$('cbAut');if(!c||!box)return;
+  var p=c.lin.some(function(L){return valCurta(L.validade);});box.style.display=p?'block':'none';if(!p)return;
+  var bb=$('cbAutBt');bb.innerHTML='';[['CELIO','Celio'],['AMANDA','Amanda'],['NINGUEM','Ninguém']].forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x[1];if(c.aut===x[0])b.className='on';b.onclick=function(){c.aut=x[0];comboAutBox();};bb.appendChild(b);});
+}
+function renderCombo(){
+  var c=comboAt,box=$('cardCombo');if(!c)return;
+  box.innerHTML='<div class="desc">'+esc(c.nome)+' <span class="b combo">COMBO</span></div><div class="cod">'+(c.cod?'cód. do pack '+esc(c.cod)+' · ':'')+c.lin.length+' produtos dentro</div>'
+    +'<div class="cbP"><div class="cbT">Quantos packs chegaram?</div><div class="cbPk"><button type="button" id="cbMenos">−</button><input id="cbPacks" type="text" inputmode="numeric" placeholder="conte os packs" autocomplete="off"><button type="button" id="cbMais">+</button></div><div class="cbD">O app calcula as unidades de cada produto: packs × quantidade por pack. Se um pack veio aberto ou faltando, corrija só aquele produto.</div></div>'
+    +'<div id="cbLin"></div>'
+    +'<div id="cbAut" style="display:none"><div class="dica" style="text-align:left;margin:8px 0 4px;color:#b45309;font-weight:700">⚠ Validade com menos de 30 dias — quem autorizou receber?</div><div class="formas" id="cbAutBt"></div></div>'
+    +'<button class="btn ok" id="cbSalvar">SALVAR COMBO</button><button class="btn cancel" id="cbFechar">CANCELAR</button>';
+  var pi=$('cbPacks');pi.value=c.packs;pi.oninput=function(){comboPacks(pi.value.replace(/[^\d]/g,''));};
+  var passo=function(d){var n=(parseInt(c.packs,10)||0)+d;if(n<0)n=0;pi.value=n?String(n):'';comboPacks(pi.value);};
+  $('cbMenos').onclick=function(){passo(-1);};$('cbMais').onclick=function(){passo(1);};
+  var host=$('cbLin');
+  c.lin.forEach(function(L,k){
+    var i=L.it,fora=i.status==='NAO VEIO'||i.status==='RECUSADO',d=document.createElement('div');d.className='cbP'+(L.tent===1?' rec':'');
+    d.innerHTML='<div class="cbN">'+esc(i.produto)+'<small>SKU '+esc(i.sku)+' · '+esc(L.por)+' por pack'+(fora?' · '+esc(i.status.replace('NAO','NÃO')):'')+'</small></div>'
+      +(L.tent===1?'<div class="cbR">⚠ A quantidade não confere com a nota. Reconte este produto com calma e salve de novo.</div>':'')
+      +(L.varias?'<div class="cbD">Este produto foi lançado com mais de uma validade. Para mudar, toque em "outro caso".</div>':
+        (fora?'':'<div class="lin"><label>Chegou (un)</label><input id="cbQ'+k+'" type="text" inputmode="numeric" placeholder="unidades" autocomplete="off"></div><div class="vpHost"></div>'
+        +'<div class="lin" style="margin-top:8px"><label>Código (opcional)</label><input id="cbC'+k+'" type="text" inputmode="numeric" placeholder="bipe ou digite" autocomplete="off"><button type="button" class="btn sec cbCam" style="width:auto;margin:0;padding:10px 12px;font-size:15px">📷</button></div>'))
+      +'<button type="button" class="cbOut">outro caso: não veio, recusado, troca, mais de uma validade</button>';
+    host.appendChild(d);
+    var q=d.querySelector('#cbQ'+k),cd=d.querySelector('#cbC'+k),cam=d.querySelector('.cbCam'),vh=d.querySelector('.vpHost');
+    if(q){q.value=L.qtd;q.oninput=function(){L.qtd=q.value;L.mexeu=true;};}
+    if(cd){cd.value=L.cod;cd.oninput=function(){L.cod=cd.value;if(i.status==='CONFERIDO')L.mexeu=true;};}
+    if(cam)cam.onclick=function(){comboBip=k;escanear('fotoCombo');};
+    if(vh)vpMontar(vh,L.validade,function(v){if(v!==L.validade){L.validade=v;if(i.status==='CONFERIDO')L.mexeu=true;}comboAutBox();},{modos:['ROL','CAL','MA','SEM']});
+    d.querySelector('.cbOut').onclick=function(){fecharCombo();abrirConfItem(i);$('cardConf').classList.add('on');};
+  });
+  comboAutBox();
+  $('cbSalvar').onclick=salvarCombo;$('cbFechar').onclick=fecharCombo;
+}
+function salvarCombo(){
+  var c=comboAt;if(!c)return;var fila=[];
+  for(var k=0;k<c.lin.length;k++){
+    var L=c.lin[k],i=L.it;if(L.varias||i.status==='NAO VEIO'||i.status==='RECUSADO')continue;
+    if(!(i.status==='PENDENTE'||L.mexeu||L.auto||L.tent===1))continue;
+    if(!(parseFloat(String(L.qtd).replace(',','.'))>0))return toast('Informe os packs ou as unidades de '+i.produto+' (se não veio, toque em "outro caso")','err');
+    if(!L.validade)return toast('Informe a validade de '+i.produto+' ou toque em SEM VALIDADE','err');
+    fila.push(k);
+  }
+  if(!fila.length){fecharCombo();return;}
+  if(fila.some(function(k){return valCurta(c.lin[k].validade);})&&!c.aut){comboAutBox();return toast('Validade com menos de 30 dias: quem autorizou receber?','err');}
+  var bts=$('cardCombo').querySelectorAll('button');bts.forEach(function(b){b.disabled=true;});
+  var falhou=false,rec=0,idNf=confNF.idNf;
+  var fim=function(){
+    if(!confNF||confNF.idNf!==idNf)return;
+    if(confNF.nf&&confNF.nf.status==='PENDENTE')confNF.nf.status='EM CONFERENCIA';$('confRes').innerHTML='';renderConfNF();
+    if(!comboAt)return;
+    if(falhou||rec){vibra();renderCombo();if(rec&&!falhou)toast('Não confere — reconte '+(rec>1?'os produtos marcados':'o produto marcado'),'err');return;}
+    vibra();fecharCombo();toast('Combo gravado','ok');
+  };
+  var prox=function(){
+    if(!fila.length||falhou)return fim();
+    var k=fila.shift(),L=c.lin[k],i=L.it,q=parseFloat(String(L.qtd).replace(',','.')),tent=(L.tent===1||confReconte[i.idItem])?2:1;
+    var lote={forma:'UNIDADE',qtdDig:q,fator:'',validade:L.validade,pecas:'',emb:'',qtdEmb:'',codLido:String(L.cod||'').replace(/\D/g,''),codStatus:'',autorizou:valCurta(L.validade)?c.aut:''};
+    api({acao:'salvarConfItem',idNf:idNf,idItem:i.idItem,lotes:[lote],token:token,quem:quem,tentativa:tent,parcial:''}).then(function(r){
+      if(r&&r.ok){
+        i.status='CONFERIDO';i.diverg=r.confere===false;i.faltaQtd=0;i.faltaTipo='';
+        i.lotes=[{forma:'UNIDADE',qtdDig:q,fator:null,qtd:q,validade:L.validade,quem:quem,pecas:null,emb:'',qtdEmb:null,codLido:lote.codLido,codStatus:'',autorizou:lote.autorizou}];
+        L.mexeu=false;L.auto=false;
+        if(r.confere===false&&tent===1){L.tent=1;confReconte[i.idItem]=1;rec++;}else{L.tent=0;if(confReconte[i.idItem])confReconte[i.idItem]=2;}
+        prox();
+      }else if(r&&r.reauth){falhou=true;toast('Sessão expirada — digite o PIN de novo','err');try{localStorage.removeItem('ci_token');}catch(e){}fecharCombo();irPin();}
+      else{falhou=true;toast((r&&r.erro)||('Erro ao gravar '+i.produto),'err');prox();}
+    }).catch(function(){falhou=true;toast('Sem conexão: abra o combo de novo para ver o que gravou','err');carregarConfNF();fecharCombo();});
+  };
+  prox();
+}
+SCAN_CB.fotoCombo=function(cod){
+  var c=comboAt,k=comboBip;if(!c||k<0||!c.lin[k])return;var L=c.lin[k],i=L.it;L.cod=cod;if(i.status==='CONFERIDO')L.mexeu=true;var e=$('cbC'+k);if(e)e.value=cod;vibra();beep();
+  var igual=String(i.codigo)===cod||String(i.codigo)===cod.replace(/^0+/,'')||String(i.sku)===cod;
+  toast(igual?'É esse produto':(String(c.cod||'')===cod?'Esse é o código do pack, não do produto':'Código diferente do cadastro deste produto (fica anotado)'),igual?'ok':'err');
+};
+$('fotoCombo').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fotoCombo);});
 // ===== v104: VALIDADE FORA DA LISTA (a repositora lança um lote que não veio na lista) =====
 var vaProd=null,vaSalvo=null,vaRes=null;
 function vaBloco(box){
