@@ -2704,6 +2704,7 @@ function renderHome(){
     if(d[0]!==grupo){grupo=d[0];var t=document.createElement('h3');t.textContent=grupo;box.appendChild(t);}
     var sub=d[2];
     if(a==='VAL_AVULSO'&&appsCache.indexOf('VAL_ACHAR')>=0)sub='lançar validade e 🔎 achar na loja'; // v179
+    if(a==='CONFERENCIA')supaAquece(['conferencias','confItens','salvarConfItem','buscar']); // v218: acorda a função do banco já na tela inicial
     if(a==='CONFERENCIA'&&resumoCache.conf!=null)sub=resumoCache.conf?(resumoCache.conf+(resumoCache.conf===1?' nota esperando':' notas esperando')):'nenhuma nota esperando';
     if(a==='REBAIXAS'&&resumoCache.reb!=null)sub=(resumoCache.reb?(resumoCache.reb+(resumoCache.reb===1?' vigente':' vigentes')):'nenhuma vigente')+(resumoCache.rss?' · 🔎 '+resumoCache.rss+' sem saldo para conferir':''); // v168
     if(a==='SEMVENDA'&&resumoCache.psv)sub=resumoCache.psv; // v87
