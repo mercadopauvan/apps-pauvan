@@ -3165,14 +3165,18 @@ function mostrarResConf(r){
 <script>
 // ===== v109 (08/11/2026) =====
 // ---------- 1. Botão VOLTAR do celular: volta uma tela por vez; na tela inicial fecha o app ----------
-var NAV={on:false,ign:0},grupoAberto=null,V9_VOLTAR={};
+var NAV={n:0,ign:0,max:8},grupoAberto=null,V9_VOLTAR={}; // v219: n = quantas "voltas" estão guardadas no navegador
 function navGS(){return !NOVA_HOME&&window.google&&google.script&&google.script.history;}
 function navTela(){var t=document.querySelector('.tela.on');return t?t.id:'';}
 function navInicio(){var t=navTela();return !t||['tHome','tTipo','tQuem','tPin'].indexOf(t)>=0;}
 function navScanAberto(){var so=$('scanOv');return !!(so&&so.style.display&&so.style.display!=='none');}
 function navAberto(){return navScanAberto()||!!document.querySelector('.card.on')||!!document.querySelector('.v9ov.on');}
-function navGuard(){if(NAV.on||(navInicio()&&!navAberto()))return;NAV.on=true;try{if(navGS())google.script.history.push({v9:1},{},'');else history.pushState({v9:1},'');}catch(e){}}
-function navSoltar(){if(!NAV.on)return;NAV.on=false;NAV.ign++;try{history.back();}catch(e){NAV.ign--;}}
+// v219: o Chrome pula, no botão voltar, a "volta" criada sem toque na tela (era o que fazia o 2º voltar seguido fechar o app).
+// Agora cada toque fora da tela inicial guarda uma volta (até NAV.max); voltar gasta uma por vez e nada é recriado na hora de voltar.
+function navPush(){try{if(navGS())google.script.history.push({v9:1},{},'');else history.pushState({v9:NAV.n+1},'');NAV.n++;}catch(e){}}
+function navGuard(){if(NAV.n>0||(navInicio()&&!navAberto()))return;navPush();}
+function navSoltar(){if(NAV.n<=0)return;var k=NAV.n;NAV.n=0;NAV.ign++;try{if(k>1&&!navGS())history.go(-k);else history.back();}catch(e){NAV.ign--;}}
+try{window.addEventListener('click',function(){try{if(NAV.n<(navGS()?1:NAV.max)&&!(navInicio()&&!navAberto()))navPush();}catch(e){}});}catch(e){}
 function navVoltarUm(){
   if(navScanAberto()){try{fecharScan();}catch(e){$('scanOv').style.display='none';}return;}
   var ov=document.querySelector('.v9ov.on');if(ov){ov.classList.remove('on');return;}
@@ -3195,7 +3199,7 @@ function navVoltarUm(){
   if(V9_VOLTAR[t]&&V9_VOLTAR[t]())return;
   irTipo();
 }
-function navPop(){if(NAV.ign>0){NAV.ign--;return;}NAV.on=false;try{navVoltarUm();}catch(e){try{irTipo();}catch(e2){}}setTimeout(navGuard,40);}
+function navPop(){if(NAV.ign>0){NAV.ign--;return;}NAV.n=Math.max(0,NAV.n-1);try{navVoltarUm();}catch(e){try{irTipo();}catch(e2){}}setTimeout(function(){if(navInicio()&&!navAberto())navSoltar();else navGuard();},40);}
 try{if(navGS())google.script.history.setChangeHandler(navPop);else window.addEventListener('popstate',navPop);}catch(e){}
 function navDepois(id){
   if(id==='tScan'){try{v9Layout(tipoAtual);}catch(e){}}
@@ -3515,6 +3519,11 @@ function gcAbrir(q){ // v119.2: abre na hora com o que a busca já trouxe; saldo
   v9Api({acao:'ctaInfo',codigo:q.codigo||'',sku:q.sku||''},function(r){if(gcAbrirK!==k)return;var mot=($('gcMot')||{}).value||'';gcProd=r;gcPesUlt=(r.pessoas||[]).slice();if(!gcParaToque||(r.pessoas||[]).indexOf(gcPara)<0)gcPara=(r.pessoas||[])[0]||'';gcRender();if(mot&&$('gcMot'))$('gcMot').value=mot;vibra();},function(){if(gcAbrirK===k){gcProd=null;gcRender();}});}
 SCAN_CB.fotoGC=function(cod){vibra();gcAbrir({codigo:cod});};
 V9_VOLTAR.tGC=function(){if(gcProd){gcProd=null;gcRender();return true;}return false;};
+// v219: telas com um nível por dentro — o voltar fecha esse nível antes de ir para a tela inicial
+V9_VOLTAR.tConf=function(){if(confGrupo){confGrupo='';renderConf();window.scrollTo(0,0);return true;}return false;};
+V9_VOLTAR.tAGD=function(){if(agdAb!=null){agdAb=null;agdRender();return true;}return false;};
+V9_VOLTAR.tDEC=function(){if(decAb!=null){decAb=null;decRender();return true;}return false;};
+V9_VOLTAR.tAGC=function(){if(agcAb!=null){agcAb=null;agcRender();return true;}return false;};
 function gcStTag(s){var m={'AGUARDANDO CONTAGEM':'am','CONTADA - DECIDIR':'er','AJUSTADO':'ok','AUTORIZADO - A LANCAR':'az','BATEU - SEM AJUSTE':'ok','NAO AJUSTADO':'ci','RECONTAGEM':'am'};return '<span class="v9Tag '+(m[s]||'ci')+'">'+esc(s.replace('AUTORIZADO - A LANCAR','AUTORIZADO — A LANÇAR').replace(' - ',' — ').replace('NAO AJUSTADO','NÃO AJUSTADO'))+'</span>';}
 function gcNum(x){return String(x==null?'':x).replace('.',',');}
 function gcRender(){
