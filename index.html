@@ -1063,7 +1063,7 @@ var SUPA_FN='https://femgccunajvbadimfrmo.supabase.co/functions/v1/app',supaOff=
 /* v191: por módulo. re = ações que vão direto; le = as que só leem (essas caem no Apps Script também quando a função não responde) */
 var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:/^etq(Info|Pedir|Meus|Cancelar|Fila|Acao)$/,le:/^etq(Info|Meus|Fila)$/},
   /* v216: conferência de nota direto no banco (o que precisa do Google volta sozinho para o Apps Script, só naquela chamada) */
-  {n:'CNF',re:/^(conferencias|confItens|salvarConfItem|concluirConf|salvarTroca|excluirTroca|extraAdd|extraDel|avisoMarcar|buscar|buscarNome)$/,le:/^(conferencias|confItens|buscar|buscarNome)$/}];
+  {n:'CNF',re:/^(conferencias|confItens|salvarConfItem|concluirConf|salvarTroca|excluirTroca|extraAdd|extraDel|avisoMarcar|buscar|buscarNome|consultaPreco)$/,le:/^(conferencias|confItens|buscar|buscarNome|consultaPreco)$/}];
 function supaMod(a){a=String(a||'');for(var i=0;i<SUPA_MODS.length;i++)if(SUPA_MODS[i].re.test(a))return SUPA_MODS[i];return null;}
 function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
 function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
@@ -2789,7 +2789,7 @@ function enviarAviso(){
 }
 // ----- consulta preço -----
 var NOME_PROMO={'SCANNTECH':['SCANNTECH','#0369a1'],'DIA D':['DIA D','#111'],'ESQUENTA DIA D':['ESQUENTA DIA D','#111'],'QUARTA VERDE':['QUARTA VERDE','#16a34a'],'QUINTA E SEXTA DA CARNE':['QUINTA E SEXTA DA CARNE','#b91c1c'],'SEGUNDA E TERCA':['SEGUNDA E TERÇA','#c2410c'],'FIM DE SEMANA':['FIM DE SEMANA','#7c3aed'],'REBAIXA':['REBAIXA','#6d28d9'],'PROMOCAO':['PROMOÇÃO','#b45309']};
-function irPreco(){tipoAtual='PRECO';mostrar('tPreco');$('pcRes').innerHTML='';$('pcCard').innerHTML='';$('pcIn').value='';vibra();setTimeout(function(){escanear('fotoPreco');},150);}
+function irPreco(){supaAquece(['consultaPreco']);tipoAtual='PRECO';mostrar('tPreco');$('pcRes').innerHTML='';$('pcCard').innerHTML='';$('pcIn').value='';vibra();setTimeout(function(){escanear('fotoPreco');},150);}
 function ddmm(b){var p=String(b||'').split('/');return p.length>=2?p[0]+'/'+p[1]:String(b||'');}
 function qtdFmt(q,un){if(q==null)return '—';var kg=/QUILO|KG/i.test(un||'');return (kg?Number(q).toFixed(3).replace('.',','):String(Math.round(q*1000)/1000).replace('.',','))+(kg?' kg':' un');}
 function consultarPreco(cod){
