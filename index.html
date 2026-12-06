@@ -1061,7 +1061,9 @@ function apiAS(p){
    (piloto desligado, sessão que ela não reconhece) ou não responder numa leitura, a chamada vai pelo caminho de sempre (Apps Script). Gravação nunca é repetida às cegas. */
 var SUPA_FN='https://femgccunajvbadimfrmo.supabase.co/functions/v1/app',supaOff={},supaQuente={};
 /* v191: por módulo. re = ações que vão direto; le = as que só leem (essas caem no Apps Script também quando a função não responde) */
-var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:/^etq(Info|Pedir|Meus|Cancelar|Fila|Acao)$/,le:/^etq(Info|Meus|Fila)$/}];
+var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:/^etq(Info|Pedir|Meus|Cancelar|Fila|Acao)$/,le:/^etq(Info|Meus|Fila)$/},
+  /* v216: conferência de nota direto no banco (o que precisa do Google volta sozinho para o Apps Script, só naquela chamada) */
+  {n:'CNF',re:/^(conferencias|confItens|salvarConfItem|concluirConf|salvarTroca|excluirTroca|extraAdd|extraDel|avisoMarcar|buscar|buscarNome)$/,le:/^(conferencias|confItens|buscar|buscarNome)$/}];
 function supaMod(a){a=String(a||'');for(var i=0;i<SUPA_MODS.length;i++)if(SUPA_MODS[i].re.test(a))return SUPA_MODS[i];return null;}
 function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
 function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
@@ -1070,7 +1072,7 @@ function api(p){
   if(!m||Date.now()<(supaOff[m.n]||0)||(window.google&&google.script&&google.script.run))return apiAS(p);
   var le=m.le.test(String(p.acao)),seguro=le||(p.acao==='etqPedir'&&!!p.id); /* etqPedir com id não duplica se for repetido */
   return supaPost(p).then(function(r){
-    if(r&&r.voltar){supaOff[m.n]=Date.now()+300000;return apiAS(p);}
+    if(r&&r.voltar){if(!/precisa do Google/.test(String(r.erro||'')))supaOff[m.n]=Date.now()+300000;return apiAS(p);} /* v216: "precisa do Google" = só esta chamada vai pelo Apps Script */
     if(r&&!r.ok&&(r.reauth||(seguro&&/^app/.test(String(r.erro||'')))))return apiAS(p);
     supaQuente[m.n]=Date.now();return r;
   },function(e){if(seguro){supaOff[m.n]=Date.now()+60000;return apiAS(p);}throw e;});
@@ -2303,6 +2305,7 @@ function irConf(){
   renderConf();carregarConf();
 }
 function carregarConf(){
+  supaAquece(['conferencias','confItens','salvarConfItem','buscar']);
   api({acao:'conferencias',quem:quem}).then(function(r){if(r&&r.ok){confCache={pendentes:r.pendentes||[],concluidas:r.concluidas||[]};try{localStorage.setItem('ci_conf',JSON.stringify(confCache));}catch(e){}renderConf();}}).catch(function(){});
 }
 function cnfLi(o,conc){
