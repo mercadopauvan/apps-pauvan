@@ -1,0 +1,1 @@
+[["  if (RE_NUM.test(t)) { const n = Number(", "  if (RE_NUM.test(t) && t.replace(/\\D/g, '').length > 15) return x; // v214: número com mais de 15 algarismos (chave da nota, 44 algarismos) a planilha guarda como texto\n  if (RE_NUM.test(t)) { const n = Number(", 1]]
