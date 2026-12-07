@@ -1185,7 +1185,7 @@ function renderReb(){
       var lc=it.local||'sem local no cadastro';
       if(lc!==ultLoc){ultLoc=lc;var s=document.createElement('li');s.className='loc';s.textContent='📍 '+lc;if(!aberto)s.style.display='none';ul.appendChild(s);els.push(s);}
       var li=document.createElement('li');if(!aberto)li.style.display='none';
-      li.innerHTML='<div class="d">'+esc(it.desc)+'</div><div class="p"><s>'+brl(it.de)+'</s><b>'+brl(it.por)+'</b></div><div class="m">validade '+esc(it.validade)+(it.qtd?' · '+esc(it.qtd)+' un na rebaixa':'')+'</div>'+(it.aviso?'<div class="m" style="color:#b91c1c;font-weight:700">⚠ '+esc(it.aviso)+' · marque ACABOU ou VENCEU</div>':'');
+      li.innerHTML='<div class="d">'+esc(it.desc)+'</div><div class="p"><s>'+brl(it.de)+'</s><b>'+brl(it.por)+'</b></div><div class="m">validade '+esc(it.validade)+(it.qtd?' · '+esc(it.qtd)+' un na rebaixa':'')+'</div>'+(it.aviso?'<div class="m" style="color:#b91c1c;font-weight:700">⚠ '+esc(it.aviso)+' · marque ACABOU ou VENCEU</div>':'')+(it.lote?'<div class="m" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-weight:700;line-height:1.35">⚠️ '+esc(it.lote.texto)+(it.lote.detalhe?'<div style="font-weight:500;font-size:12px;margin-top:4px;color:#7c2d12">'+unNeg(esc(it.lote.detalhe))+'</div>':'')+'</div>':''); // v222: lote novo misturado
       li.onclick=function(){abrirReb(it);};ul.appendChild(li);els.push(li);
     });
     h.onclick=function(){var ab=els[0]&&els[0].style.display==='none';els.forEach(function(e){e.style.display=ab?'':'none';});h.querySelector('span').textContent=(ab?'▾ ':'▸ ')+nm;};
@@ -4178,6 +4178,7 @@ function irAGC(){pararCamera();mostrar('tAGC');agcAb=null;var h=new Date();$('ag
 function agcCarregar(){v9Api({acao:'agcLista'},function(r){agcC=r;agcOcultos={};agcRender();});}
 function agcResumo(){if(!agcC)return;var p=agcC.pend.length,a=agcC.agenda.length;$('agcCont').textContent=p+' pendência'+(p===1?'':'s')+' · '+a+' na agenda';try{resumoCache=resumoCache||{};resumoCache.agc={p:p,a:a};}catch(e){}}
 function agcLink(o){if(/^https?:\/\//.test(o.link||''))return o.link;var m=String(o.obs||'').match(/https?:\/\/\S+/);return m?m[0]:'';} // v123.2: coluna J Link // v123.1: link da tarefa agendada que pede autorização
+function unNeg(s){return String(s).replace(/(^|[\s=-])(\d+(?:,\d+)?un)(?![a-zà-ú])/gi,'$1<b style="color:#111827">$2</b>').replace(/\n/g,'<br>');} // v222: quantidades em negrito e quebra de linha
 function agcObs(o){return String(o.obs||'').replace(/\s*·?\s*https?:\/\/\S+/,'').trim();}
 function agcPri(v){v=semAc(v||'').toLowerCase().trim();return v==='alta'||v==='media'||v==='baixa'?v:'';}
 function agcRender(){
@@ -4192,11 +4193,11 @@ function agcRender(){
   h+='<div class="pdH"><span>📅 AGENDA DE HOJE</span><span>'+agcC.agenda.length+'</span></div>';
   if(!agcC.agenda.length)h+='<div class="pdVaz">Nada na agenda de hoje</div>';
   agcC.agenda.forEach(function(o){var ps=o.hora&&o.hora<hm;
-    h+='<div class="pdI ag'+(ps?' passou':'')+'"><div class="pdTop"><span class="hr">'+esc(o.hora||'--:--')+'</span><span class="tx"><b>'+esc(o.tarefa)+'</b>'+(agcObs(o)?'<small>'+esc(agcObs(o))+'</small>':'')+(ps?'<small> · horário já passou</small>':'')+'</span></div>'+bts(o)+'</div>';});
+    h+='<div class="pdI ag'+(ps?' passou':'')+'"><div class="pdTop"><span class="hr">'+esc(o.hora||'--:--')+'</span><span class="tx"><b>'+esc(o.tarefa)+'</b>'+(agcObs(o)?'<small>'+unNeg(esc(agcObs(o)))+'</small>':'')+(ps?'<small> · horário já passou</small>':'')+'</span></div>'+bts(o)+'</div>';});
   h+='<div class="pdH"><span>📌 PENDÊNCIAS</span><span>'+agcC.pend.length+'</span></div>';
   if(!agcC.pend.length)h+='<div class="pdVaz">Nenhuma pendência para hoje 🎉</div>';
   agcC.pend.forEach(function(o){var p=agcPri(o.pri);
-    h+='<div class="pdI '+p+'"><div class="pdTop"><span class="tx"><b>'+esc(o.tarefa)+'</b>'+(agcObs(o)?'<small>'+esc(agcObs(o))+'</small>':'')+'<div>'+(p?'<span class="pdTag '+p+'">'+esc(o.pri.toUpperCase())+'</span>':'')+(o.dias>0?'<span class="pdTag atr">⏰ atrasada há '+o.dias+' dia'+(o.dias>1?'s':'')+'</span>':'')+'</div></span></div>'+bts(o)+'</div>';});
+    h+='<div class="pdI '+p+'"><div class="pdTop"><span class="tx"><b>'+esc(o.tarefa)+'</b>'+(agcObs(o)?'<small>'+unNeg(esc(agcObs(o)))+'</small>':'')+'<div>'+(p?'<span class="pdTag '+p+'">'+esc(o.pri.toUpperCase())+'</span>':'')+(o.dias>0?'<span class="pdTag atr">⏰ atrasada há '+o.dias+' dia'+(o.dias>1?'s':'')+'</span>':'')+'</div></span></div>'+bts(o)+'</div>';});
   box.innerHTML=h;
 }
 function agcOpo(o){return /^\W*oportunidade/i.test(semAc(o.tarefa||''));} // v132
