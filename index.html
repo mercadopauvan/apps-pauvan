@@ -1000,6 +1000,13 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
   <div class="contTop"><span id="agcDia"></span><span id="agcCont"></span></div>
   <div id="agcLista"><div class="pdVaz">Carregando…</div></div>
 </section>
+<!-- v223: 📊 PAINEL (Gestão, só o Celio) -->
+<section class="tela" id="tPNL">
+  <div class="faixa pend" style="background:#1e3a8a"><span>📊 PAINEL</span><button onclick="irTipo()">VOLTAR</button></div>
+  <div class="contTop"><span id="pnlDia"></span><span id="pnlInfo"></span></div>
+  <div id="pnlAbas"></div>
+  <div id="pnlCorpo"><div class="pdVaz">Carregando…</div></div>
+</section>
 <!-- v144: TEMPERATURA DO CONTAINER (Gestão, só o Celio) -->
 <section class="tela" id="tCONT">
   <div class="faixa pend"><span>🌡️ TEMPERATURAS</span><button onclick="irTipo()">VOLTAR</button></div>
@@ -3523,6 +3530,7 @@ V9_VOLTAR.tGC=function(){if(gcProd){gcProd=null;gcRender();return true;}return f
 V9_VOLTAR.tConf=function(){if(confGrupo){confGrupo='';renderConf();window.scrollTo(0,0);return true;}return false;};
 V9_VOLTAR.tAGD=function(){if(agdAb!=null){agdAb=null;agdRender();return true;}return false;};
 V9_VOLTAR.tDEC=function(){if(decAb!=null){decAb=null;decRender();return true;}return false;};
+V9_VOLTAR.tPNL=function(){if(pnlAba!=='hoje'){pnlAba='hoje';pnlRender();return true;}return false;}; // v223
 V9_VOLTAR.tAGC=function(){if(agcAb!=null){agcAb=null;agcRender();return true;}return false;};
 function gcStTag(s){var m={'AGUARDANDO CONTAGEM':'am','CONTADA - DECIDIR':'er','AJUSTADO':'ok','AUTORIZADO - A LANCAR':'az','BATEU - SEM AJUSTE':'ok','NAO AJUSTADO':'ci','RECONTAGEM':'am'};return '<span class="v9Tag '+(m[s]||'ci')+'">'+esc(s.replace('AUTORIZADO - A LANCAR','AUTORIZADO — A LANÇAR').replace(' - ',' — ').replace('NAO AJUSTADO','NÃO AJUSTADO'))+'</span>';}
 function gcNum(x){return String(x==null?'':x).replace('.',',');}
@@ -4009,6 +4017,7 @@ function decEnviar(o,x,bt){
 function v9Gestao(box){
   var gl=[['🗂️','Decisões',function(){var r=resumoCache||{};return r.dec?'<span class="v9Selo">'+r.dec+'</span> a decidir'+(r.decUrg?' · '+r.decUrg+' vence'+(r.decUrg>1?'m':'')+' em até 3 dias':''):'rebaixas, produto novo, contagem, código e faturamento';},irDEC,'#0E4D32','conf'],['⏱️','Tarefas agendadas',function(){var r=resumoCache||{};return (r.agdEsp||r.agdErr)?'<span class="v9Selo">'+((r.agdEsp||0)+(r.agdErr||0))+'</span> '+[r.agdEsp?r.agdEsp+' esperando você':'',r.agdErr?r.agdErr+' com erro':''].filter(String).join(' · '):'situação de todas as rotinas';},irAGD,'#334155','sino']];gl.unshift(gl.splice(1,1)[0]); // v117: Tarefas agendadas primeiro
   if(semAc(quem||'').toLowerCase().trim()==='celio')gl.unshift(['📅','Agenda Celio',function(){var r=resumoCache||{},a=r.agc;if(!a)return 'pendências e agenda do dia';return '<span class="v9Selo">'+a.p+'</span> pendência'+(a.p===1?'':'s')+' · '+a.a+' na agenda de hoje';},irAGC,'#1e3a8a','agenda']); // v123
+  if(semAc(quem||'').toLowerCase().trim()==='celio')gl.splice(1,0,['📊','Painel',function(){return 'vendas, notas, TVs, site e validades';},irPNL,'#14532d','painel']); // v223
   if(appsCache.indexOf('ETIQUETAS_FILA')>=0)gl.push(['🏷️','Fila de etiquetas',function(){var r=resumoCache||{};return r.etqFila?'<span class="v9Selo">'+r.etqFila+'</span> na fila para imprimir':'nenhuma etiqueta na fila';},irEF,'#9333ea','tag']);
   if(appsCache.indexOf('POFF_FILA')>=0||semAc(quem||'').toLowerCase().trim()==='celio')gl.push(['💲','Fila de preços on-line',function(){var r=resumoCache||{};return r.pfFila?'<span class="v9Selo">'+r.pfFila+'</span> para ativar'+(r.pfEm?' · '+r.pfEm+' em ativação':''):(r.pfEm?r.pfEm+' em ativação':'nenhum preço esperando');},irPF,'#0369a1','tag']);
   gl.concat([['📦','Contagem de estoque',function(){var r=resumoCache||{};return r.ctaDec?'<span class="v9Selo">'+r.ctaDec+'</span> a decidir'+(r.ctaAg?' · '+r.ctaAg+' aguardando':''):(r.ctaAg?r.ctaAg+' aguardando contagem':'pedir, decidir e histórico');},irGC,'#0f766e','cont123'],
@@ -4035,10 +4044,94 @@ function v9Abrir(ab){
   if(ab==='conferirloja'){irGRM();return true;} // v118
   if(ab==='gvalfrente'&&cel){irGV();return true;}
   if(ab==='agenda'&&cel){irAGC();return true;} // v123
+  if(ab==='painel'&&cel){irPNL();return true;} // v223
   if(ab==='container'&&cel){irCONT();return true;} // v144
   return false;
 }
 
+
+// v223: 📊 PAINEL — o que ficava só na Central Pauvan (vendas e caixa por dia, promoção, TVs, balanças, notas, site, validades)
+var pnlC=null,pnlAba='hoje',pnlDiaSel='',pnlDias={},pnlSem=0,pnlBusca='';
+var PNL_C='background:#fff;border:2px solid #e5e7eb;border-radius:16px;padding:14px;margin-bottom:12px',PNL_H='font-weight:800;font-size:15px;color:#111827;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px',PNL_M='font-size:13px;color:#6b7280;line-height:1.4';
+function pnlPill(t,c){var m={ok:['#dcfce7','#166534'],warn:['#ffedd5','#9a3412'],bad:['#fee2e2','#b91c1c'],info:['#dbeafe','#1e40af']}[c]||['#f3f4f6','#374151'];return '<span style="font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:'+m[0]+';color:'+m[1]+';white-space:nowrap">'+esc(t)+'</span>';}
+function pnlCls(s){s=String(s||'');return s==='pendente'||s==='falha'?'bad':s==='confirmar'||s==='atencao'?'warn':s==='lista'?'info':'ok';}
+function pnlDot(c){return '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:'+({ok:'#16a34a',bad:'#dc2626'}[c]||'#9ca3af')+'"></span>';}
+function pnlLin(a,b,c){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:5px 0;border-top:1px solid #f3f4f6"><span style="min-width:0">'+pnlDot(c)+esc(a)+'</span><span style="color:#6b7280;white-space:nowrap">'+esc(b)+'</span></div>';}
+function pnlBrl(n,c){var x=Number(n);if(n===null||n===undefined||n===''||isNaN(x))return '—';return 'R$ '+x.toLocaleString('pt-BR',{minimumFractionDigits:c?2:0,maximumFractionDigits:c?2:0});}
+function pnlQd(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d))return String(iso);var p=function(x){return ('0'+x).slice(-2);};return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes());}
+function pnlIt(k){return pnlC&&pnlC.itens&&pnlC.itens[k]?(pnlC.itens[k].dados||{}):null;}
+function pnlEm(k){var x=pnlC&&pnlC.itens&&pnlC.itens[k];if(!x)return '';return pnlQd((x.dados||{}).atualizado)||String(x.em||'').slice(0,16);}
+function pnlDs(br){var p=String(br).split('/');var d=new Date(+p[2],+p[1]-1,+p[0]);return ['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()];}
+function pnlLista(a,max){a=a||[];if(!a.length)return '';var m=max||99;return '<div style="font-size:13.5px;line-height:1.55">'+a.slice(0,m).map(function(t){return '• '+esc(typeof t==='string'?t:(t.texto||''));}).join('<br>')+(a.length>m?'<br><span style="color:#6b7280">• mais '+(a.length-m)+'</span>':'')+'</div>';}
+function pnlCard(tit,pill,corpo,estilo){return '<div style="'+PNL_C+(estilo||'')+'"><div style="'+PNL_H+'"><span>'+tit+'</span>'+(pill||'')+'</div>'+corpo+'</div>';}
+function pnlArea(ic,k,nomePad,max){var a=pnlIt(k);if(!a)return pnlCard(ic+' '+esc(nomePad),'','<div style="'+PNL_M+'">Ainda sem recado gravado.</div>');
+  return pnlCard(ic+' '+esc(a.nome||a.titulo||nomePad),a.rotulo||a.status||a.estado?pnlPill(a.rotulo||a.status||a.estado,pnlCls(a.status||a.estado)):'',(a.resumo||a.detalhe?'<div style="'+PNL_M+'">'+esc(a.resumo||a.detalhe)+'</div>':'')+(a.itens&&a.itens.length?'<div style="margin-top:6px">'+pnlLista(a.itens,max)+'</div>':'')+'<div style="'+PNL_M+';margin-top:6px">'+esc(pnlEm(k))+'</div>');}
+function irPNL(){pararCamera();mostrar('tPNL');pnlAba='hoje';var h=new Date();$('pnlDia').textContent=AGC_DS[h.getDay()].toLowerCase()+', '+agcDd(h);if(!pnlC){try{pnlC=JSON.parse(localStorage.getItem('ci_pnl')||'null');}catch(e){}}pnlRender();pnlCarregar();}
+function pnlCarregar(){v9Api({acao:'painel'},function(r){pnlC=r;pnlDias={};if(r.dia)pnlDias[r.dia]={vendas:r.vendas,caixa:r.caixa};if(!pnlDiaSel||!pnlTemDia(pnlDiaSel))pnlDiaSel=r.dia||'';pnlSem=0;try{localStorage.setItem('ci_pnl',JSON.stringify(r));}catch(e){}if($('tPNL').classList.contains('on'))pnlRender();});}
+function pnlTemDia(d){return !!(pnlC&&((pnlC.serie||[]).some(function(x){return x.dia===d;})||(pnlC.diasCaixa||[]).indexOf(d)>=0));}
+function pnlIr(a){vibra();pnlAba=a;pnlRender();window.scrollTo(0,0);}
+function pnlTodosDias(){var m={};((pnlC&&pnlC.serie)||[]).forEach(function(x){m[x.dia]=1;});((pnlC&&pnlC.diasCaixa)||[]).forEach(function(d){m[d]=1;});return Object.keys(m).sort(function(a,b){var x=a.split('/'),y=b.split('/');return (x[2]+x[1]+x[0])<(y[2]+y[1]+y[0])?-1:1;});}
+function pnlDiaIr(d){if(!d)return;vibra();pnlDiaSel=d;pnlRender();if(!pnlDias[d]&&pnlBusca!==d){pnlBusca=d;v9Api({acao:'painel',so:'dia',dia:d},function(r){pnlBusca='';pnlDias[r.dia]={vendas:r.vendas,caixa:r.caixa};if(pnlAba==='vendas')pnlRender();},function(){pnlBusca='';});}}
+function pnlHoje(){
+  var s=(pnlC.serie||[]),u=s[s.length-1],vd=u&&pnlC.vendas&&pnlC.dia===u.dia?(pnlC.vendas.dados||{}):null,h='';
+  h+='<div onclick="pnlIr(\'vendas\')" style="'+PNL_C+';background:#14532d;border-color:#14532d;color:#fff"><div style="font-size:12px;opacity:.85">'+(u?'Vendas de '+esc(u.dia.slice(0,5))+' ('+pnlDs(u.dia)+')':'Vendas')+'</div><div style="font-size:30px;font-weight:800;letter-spacing:-.5px">'+(u?pnlBrl(u.total):'—')+'</div><div style="font-size:13px;opacity:.9">'+(u?(u.itens!==''?esc(u.itens)+' itens':'')+(u.variacao?' · <b>'+esc(u.variacao)+'</b>':'')+(vd&&vd.semana!=null?'<br>Semana até esse dia: '+pnlBrl(vd.semana):''):'Ainda sem venda gravada')+'</div></div>';
+  var dec=(resumoCache||{}).dec,fa=pnlIt('nf-faturar'),en=pnlIt('nf-entrada');
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div onclick="irDEC()" style="'+PNL_C+';margin:0"><div style="'+PNL_M+'">Para você decidir</div><div style="font-size:26px;font-weight:800">'+(dec!=null?dec:'—')+'</div><div style="'+PNL_M+'">abrir Decisões →</div></div><div onclick="pnlIr(\'notas\')" style="'+PNL_C+';margin:0"><div style="'+PNL_M+'">Notas paradas</div><div style="font-size:15px;font-weight:800;line-height:1.3;margin:4px 0">'+esc((fa&&fa.rotulo)||'—')+'<br>'+esc((en&&en.rotulo)||'—')+'</div><div style="'+PNL_M+'">ver notas →</div></div></div>';
+  var pr=pnlIt('promocao');
+  if(pr){var pp=[];if(pr.ativos!=null)pp.push(pr.ativos+' produtos ativos');if(pr.campanha!=null)pp.push(pr.campanha+' da campanha');if(pr.rebaixa!=null)pp.push(pr.rebaixa+' rebaixas');if(pr.scanntech!=null)pp.push(pr.scanntech+' Scanntech');
+    h+=pnlCard('🏷️ Promoção vigente',pr.inicio||pr.fim?pnlPill((pr.inicio||'')+(pr.fim?' a '+pr.fim:''),'info'):'','<div style="font-size:15px;font-weight:700">'+esc(pr.nome||'—')+'</div><div style="'+PNL_M+'">'+esc(pp.join(' · '))+'</div>'+(pr.proxima?'<div style="'+PNL_M+';margin-top:4px;color:#9a3412;font-weight:700">Próxima: '+esc(pr.proxima)+'</div>':''));}
+  var tv=pnlIt('tv');
+  if(tv){var sub=function(rot,x){x=x||{};var q=x.qtd!=null&&x.qtd!==0?' · '+x.qtd+(x.qtd===1?' arte':' artes'):'';return pnlLin(rot+q,x.atualizado?pnlQd(x.atualizado):(x.vazio||'sem registro'),x.estado==='falha'?'bad':x.atualizado?'ok':'')+(x.mov?'<div style="font-size:12px;color:#6b7280;padding:0 0 4px 16px">'+esc(x.mov)+'</div>':'');},a=tv.acougue||{},ho=tv.hortifruti||{},falta=[a.oferta,a.tabela,ho.oferta,ho.rebaixas].filter(function(x){return !x||!x.atualizado;}).length,falha=[a.oferta,a.tabela,ho.oferta,ho.rebaixas,ho.scanntech].some(function(x){return x&&x.estado==='falha';});
+    h+=pnlCard('📺 TVs',falha?pnlPill('falha','bad'):falta?pnlPill(falta+' sem data','warn'):pnlPill('em dia','ok'),'<div style="font-size:12px;font-weight:800;color:#6b7280;margin-top:2px">AÇOUGUE</div>'+sub('Oferta da semana',a.oferta)+sub('Tabela de carnes',a.tabela)+'<div style="font-size:12px;font-weight:800;color:#6b7280;margin-top:8px">HORTIFRUTI</div>'+sub('Oferta da semana',ho.oferta)+sub('Rebaixas',ho.rebaixas)+sub('Scanntech',ho.scanntech));}
+  var b=pnlIt('balancas');
+  if(b){var okB=b.acougue==='ok'&&b.hortifruti==='ok',lb=function(n,v){return pnlLin(n,v==='ok'?'atualizada':v?'não atualizada':'sem envio',v==='ok'?'ok':v?'bad':'');};
+    h+=pnlCard('⚖️ Balanças',pnlPill(okB?'em dia':'atenção',okB?'ok':'bad'),lb('Açougue',b.acougue)+lb('Hortifruti',b.hortifruti)+'<div style="'+PNL_M+';margin-top:6px">'+esc(b.envio?'Último envio '+b.envio+(b.itens?' · '+b.itens+' itens':''):'Sem envio registrado')+(b.obs?'<br>'+esc(b.obs):'')+'</div>');}
+  var ag=pnlIt('agendamentos');
+  if(ag)h+='<div onclick="irAGD()">'+pnlCard('🤖 Tarefas automáticas',ag.rotulo?pnlPill((function(l){return l.filter(function(x){return /esperando/i.test(x);})[0]||l.filter(function(x){return /parcial|falh/i.test(x);})[0]||'em dia';})(String(ag.rotulo).split(' · ')),/esperando|parcial|falh/i.test(ag.rotulo)?'warn':'ok'):'','<div style="'+PNL_M+'">'+esc(ag.rotulo||ag.resumo||'')+'</div>'+pnlLista((ag.itens||[]).filter(function(t){return /^[⏳⚠️❌]/.test(t);}),4)+'<div style="'+PNL_M+';margin-top:6px">'+esc(pnlEm('agendamentos'))+' · abrir Agendamentos →</div>')+'</div>';
+  return h;
+}
+function pnlVendas(){
+  var dias=pnlTodosDias(),d=pnlDiaSel||dias[dias.length-1]||'',i=dias.indexOf(d),h='',tot={};(pnlC.serie||[]).forEach(function(x){tot[x.dia]=x;});
+  if(!dias.length)return '<div class="pdVaz">Ainda sem venda gravada. A tarefa Vendas diárias grava aqui toda noite.</div>';
+  var bt='flex:none;border:2px solid #e5e7eb;background:#fff;border-radius:10px;padding:8px 14px;font-weight:800;font-size:16px;color:#1e3a8a';
+  h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><button style="'+bt+(i<=0?';opacity:.35':'')+'" onclick="pnlDiaIr(\''+(i>0?dias[i-1]:'')+'\')">‹</button><div style="flex:1;text-align:center;font-weight:800;font-size:15px">'+esc(pnlDs(d))+', '+esc(d)+'</div><button style="'+bt+(i>=dias.length-1?';opacity:.35':'')+'" onclick="pnlDiaIr(\''+(i<dias.length-1?dias[i+1]:'')+'\')">›</button></div>';
+  var j0=Math.max(0,Math.min(i-3,dias.length-7)),jan=dias.slice(j0,j0+7),mx=Math.max.apply(null,jan.map(function(x){return (tot[x]||{}).total||0;}).concat([1]));
+  h+=pnlCard('📈 Vendas por dia (R$ mil)','','<div style="display:flex;align-items:flex-end;gap:2px;height:130px">'+jan.map(function(x){var v=(tot[x]||{}).total||0,sel=x===d;return '<div onclick="pnlDiaIr(\''+x+'\')" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%"><div style="font-size:10px;color:#6b7280">'+(v?(v/1000).toFixed(1).replace('.',','):'')+'</div><div style="width:70%;height:'+Math.max(2,Math.round(88*v/mx))+'px;border-radius:6px 6px 0 0;background:'+(sel?'#1e3a8a':'#93c5fd')+'"></div><div style="font-size:11px;font-weight:'+(sel?800:600)+';color:'+(sel?'#1e3a8a':'#374151')+'">'+pnlDs(x)+'<br><span style="font-weight:500;font-size:10px">'+x.slice(0,5)+'</span></div></div>';}).join('')+'</div><div style="'+PNL_M+';margin-top:6px">Toque numa barra para ver o dia.</div>');
+  var reg=pnlDias[d];
+  if(!reg)return h+'<div class="pdVaz">Carregando o dia…</div>';
+  var v=reg.vendas?(reg.vendas.dados||{}):null,t=v?(v.total!=null?v.total:v.ontem):null;
+  h+='<div style="'+PNL_C+';background:#14532d;border-color:#14532d;color:#fff"><div style="font-size:12px;opacity:.85">Vendido em '+esc(d.slice(0,5))+'</div><div style="font-size:30px;font-weight:800;letter-spacing:-.5px">'+(v?pnlBrl(t,1):'—')+'</div><div style="font-size:13px;opacity:.9">'+(v?(v.itens!=null?esc(v.itens)+' itens':'')+(v.variacao?' · <b>'+esc(v.variacao)+'</b>':'')+(v.cupons!=null?' · '+esc(v.cupons)+' cupons':'')+(v.ticket!=null?' · ticket '+pnlBrl(v.ticket,1):''):'Sem total gravado para este dia')+'</div></div>';
+  var c=reg.caixa?(reg.caixa.dados||{}):null;
+  if(!c)return h+'<div class="pdVaz">Sem controle de caixa gravado para este dia.</div>';
+  if(c.resumo)h+=pnlCard('🧾 Caixa do dia',c.rotulo?pnlPill(c.rotulo,pnlCls(c.status)):'','<div style="'+PNL_M+'">'+esc(c.resumo)+'</div>');
+  var tab=function(a,f){return a.map(function(x){var r=f(x);return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:5px 0;border-top:1px solid #f3f4f6"><span>'+r[0]+'</span><b style="white-space:nowrap">'+r[1]+'</b></div>';}).join('');};
+  if(c.pagamentos&&c.pagamentos.length)h+=pnlCard('💳 Como pagaram','',tab(c.pagamentos,function(x){return [esc(x.nome),pnlBrl(x.valor)];}));
+  if(c.caixas&&c.caixas.length)h+=pnlCard('🧾 Por caixa',c.pico?pnlPill('pico '+c.pico,'info'):'',tab(c.caixas,function(x){return ['<b>'+esc(x.cx)+'</b>'+(x.vendas!=null?' · '+esc(x.vendas)+' vendas':''),pnlBrl(x.valor)];}));
+  if(c.avisos&&c.avisos.length)h+=pnlCard('⚠️ Atenção no caixa',pnlPill(c.avisos.length+(c.avisos.length===1?' aviso':' avisos'),'warn'),pnlLista(c.avisos),';border-color:#fdba74;background:#fff7ed');
+  if(c.cancelados&&c.cancelados.length)h+=pnlCard('🚫 Cupons cancelados',pnlPill(String(c.cancelados.length),'warn'),pnlLista(c.cancelados));
+  if(c.fiado&&c.fiado.length)h+=pnlCard('📒 Fiado e retiradas','',pnlLista(c.fiado));
+  if(c.itens&&c.itens.length)h+=pnlCard('🧾 Controle de caixa'+(c.pagamentos?' — outros':''),'',pnlLista(c.itens));
+  return h;
+}
+function pnlNotas(){return pnlArea('💲','nf-faturar','A faturar',12)+pnlArea('📥','nf-entrada','Sem entrada no Plenus',12)+pnlArea('🏷️','rebaixas','Rebaixas',6);}
+function pnlSite(){return pnlArea('🛒','site','Site DeliveryVip',8)+pnlArea('🎟️','site-scanntech','Site — Scanntech',8)+pnlArea('📷','fotos-site','Fotos do site',20)+pnlArea('📦','cadastros','Cadastros no site',8);}
+function pnlVal(){
+  var l=[];if(pnlC.validades&&pnlC.validades.pessoas)l.push(pnlC.validades);(pnlC.semanas||[]).forEach(function(s){l.push(s);});
+  if(!l.length)return '<div class="pdVaz">Sem contagem de validade nesta semana.</div>';
+  if(pnlSem>=l.length)pnlSem=l.length-1;var v=l[pnlSem],bt='border:2px solid #e5e7eb;background:#fff;border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px;color:#1e3a8a';
+  var h='<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><button style="'+bt+(pnlSem>=l.length-1?';opacity:.35':'')+'" onclick="if(pnlSem<'+(l.length-1)+'){pnlSem++;pnlRender();}">‹ anterior</button><div style="flex:1;text-align:center;font-weight:800;font-size:14px">'+esc(v.semana||v.seg||'')+(pnlSem===0&&pnlC.validades?' (atual)':'')+'</div><button style="'+bt+(pnlSem<=0?';opacity:.35':'')+'" onclick="if(pnlSem>0){pnlSem--;pnlRender();}">seguinte ›</button></div>';
+  h+='<div style="'+PNL_C+'">'+(v.pessoas||[]).map(function(x,k){var tt=Number(x.total)||0,f=Number(x.feitas)||0,pc=tt?Math.round(100*f/tt):0;return '<div style="padding:9px 0'+(k?';border-top:1px solid #f3f4f6':'')+'"><div style="display:flex;justify-content:space-between;font-size:14.5px"><b>'+esc(x.nome)+'</b><span style="color:#6b7280">'+f+' de '+tt+'</span></div><div style="height:8px;background:#f3f4f6;border-radius:999px;margin:5px 0;overflow:hidden"><div style="height:8px;width:'+pc+'%;border-radius:999px;background:'+(tt&&f>=tt?'#16a34a':pc>=60?'#f59e0b':'#dc2626')+'"></div></div><div style="font-size:12.5px;color:#6b7280">'+esc(x.detalhe||'')+'</div></div>';}).join('')+'</div>';
+  return h+'<div style="'+PNL_M+';text-align:center">'+(pnlSem===0&&pnlC.validades?'contado agora no app':'foto de '+esc(String(v.atualizado||'').slice(0,16).replace('T',' ')))+(v.regra?' · '+esc(v.regra):'')+'</div>';
+}
+function pnlRender(){
+  $('pnlAbas').innerHTML='<div style="display:flex;gap:5px;margin-bottom:12px">'+[['hoje','Hoje'],['vendas','Vendas'],['notas','Notas'],['site','Site'],['val','Validades']].map(function(x){return '<button onclick="pnlIr(\''+x[0]+'\')" style="flex:1;padding:9px 0;border-radius:10px;font-weight:800;font-size:12.5px;'+(x[0]===pnlAba?'background:#1e3a8a;color:#fff;border:2px solid #1e3a8a':'background:#fff;color:#374151;border:2px solid #e5e7eb')+'">'+x[1]+'</button>';}).join('')+'</div>';
+  if(!pnlC){$('pnlCorpo').innerHTML='<div class="pdVaz">Carregando…</div>';$('pnlInfo').textContent='';return;}
+  var s=pnlC.serie||[];$('pnlInfo').textContent=s.length?'vendas até '+s[s.length-1].dia.slice(0,5):'';
+  if(!pnlDiaSel)pnlDiaSel=pnlC.dia||'';if(pnlC.dia&&!pnlDias[pnlC.dia])pnlDias[pnlC.dia]={vendas:pnlC.vendas,caixa:pnlC.caixa};
+  var f={hoje:pnlHoje,vendas:pnlVendas,notas:pnlNotas,site:pnlSite,val:pnlVal}[pnlAba]||pnlHoje,h='';
+  try{h=f();}catch(e){h='<div class="pdVaz">Não consegui montar esta aba ('+esc(e.message)+').</div>';}
+  $('pnlCorpo').innerHTML=h;
+}
 // v123: 📅 AGENDA CELIO — planilha "PENDÊNCIAS DO DIA - Celio"
 var agcC=null,agcAb=null,agcOcultos={};
 var AGC_DS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
