@@ -2660,7 +2660,8 @@ function hfrTipo(i){var d=semAc(i.produto||'').toUpperCase();
   if(/\bUVAS?\b/.test(d))return 'u';
   if(String(i.un).toUpperCase()==='KG')return 'k';
   return 'n';}
-function hfrEsp(i){return !!(i.combo||i.grupo||i.devolver||i.avDev||i.kgUn||i.status==='NAO VEIO'||i.status==='RECUSADO'||i.faltaQtd>0||(i.lotes||[]).length>1||(i.trocas||[]).length||(i.status==='CONFERIDO'&&i.lotes&&i.lotes[0]&&i.lotes[0].forma==='PECAS'));}
+function hfrMeia(i){if(!i.grupo)return i.meia||'';var ms=confNF.itens.filter(function(x){return i.grupo.indexOf(x.idItem)>=0;}),h=ms.filter(function(x){return x.meia;}).length;if(h%2===0)return '';return ms.length===1&&ms[0].meia==='SO'?'SO':'MAIS';} // v224.1: produto em duas linhas da nota (ex.: 0,5 + 0,5 caixa) conta junto
+function hfrEsp(i){return !!(i.combo||(i.grupo&&i.status!=='PENDENTE'&&!(hfrSt[i.idItem]&&hfrSt[i.idItem].env))||i.devolver||i.avDev||i.kgUn||i.status==='NAO VEIO'||i.status==='RECUSADO'||i.faltaQtd>0||(i.lotes||[]).length>1||(i.trocas||[]).length||(i.status==='CONFERIDO'&&i.lotes&&i.lotes[0]&&i.lotes[0].forma==='PECAS'));}
 function hfrSig(s){return [s.n,s.kg,s.op,s.bdj,s.cod].join('|');}
 function hfrIni(i){
   var s={n:0,kg:'',op:'',bdj:'',cod:'',codSt:'',rec:0,env:''},l=i.status==='CONFERIDO'&&i.lotes&&i.lotes[0];
@@ -2682,7 +2683,7 @@ function hfrCarrega(){
     if(i.grupoDe||hfrEsp(i)){delete hfrSt[i.idItem];return;}
     var ini=hfrIni(i),s=hfrSt[i.idItem];
     var intacto=s&&(hfrSig(s)===s.env||(s.env===''&&hfrSig(s)==='0||||'));
-    if(!s||(intacto&&s.env!==ini.env&&!s.rec)||(hfrAbriu===i.idItem&&s.env!==ini.env))hfrSt[i.idItem]=ini; // sem contagem local por enviar (ou mexeu pelo cartão antigo): vale o que está no servidor
+    if(!s||(!i.grupo&&((intacto&&s.env!==ini.env&&!s.rec)||(hfrAbriu===i.idItem&&s.env!==ini.env))))hfrSt[i.idItem]=ini; // sem contagem local por enviar (ou mexeu pelo cartão antigo): vale o que está no servidor
   });
 }
 function hfrSujo(i){var s=hfrSt[i.idItem];return !!s&&(i.status==='PENDENTE'||hfrSig(s)!==s.env||s.rec===1);}
@@ -2706,8 +2707,8 @@ function hfrLinha(i){
   var marca=s.rec===1?'<em class="rc">NÃO CONFERE — conte de novo</em>':(!suj&&i.status==='CONFERIDO'?(i.diverg?'<em class="dv">não confere · o Celio decide</em>':'<em class="okm">✓ conferido</em>'):'');
   var ctr='';
   if(t==='k')ctr='';
-  else if(i.meia==='SO')ctr='<button type="button" class="hfrMe'+(s.n>0?' on':'')+'" data-a="so">'+(s.n>0?'✓ ':'')+'½ '+esc(un)+'</button>';
-  else ctr='<button type="button" class="hfrMn" data-a="-">−</button><input class="hfrN'+(on?' on':'')+'" type="text" inputmode="decimal" autocomplete="off" value="'+hfrFmt(s.n)+'"><button type="button" class="hfrMa" data-a="+">+</button>'+(i.meia==='MAIS'?'<button type="button" class="hfrMa hf" data-a="h">½</button>':'');
+  else if(hfrMeia(i)==='SO')ctr='<button type="button" class="hfrMe'+(s.n>0?' on':'')+'" data-a="so">'+(s.n>0?'✓ ':'')+'½ '+esc(un)+'</button>';
+  else ctr='<button type="button" class="hfrMn" data-a="-">−</button><input class="hfrN'+(on?' on':'')+'" type="text" inputmode="decimal" autocomplete="off" value="'+hfrFmt(s.n)+'"><button type="button" class="hfrMa" data-a="+">+</button>'+(hfrMeia(i)==='MAIS'?'<button type="button" class="hfrMa hf" data-a="h">½</button>':'');
   var ex='';
   if(t==='p'||t==='k')ex='<div class="hfrX">'+hfrCampo('PESO TOTAL (kg)','hfrKg',s.kg,'pesar',hfrNum(s.kg)>0,'decimal')+'</div>';
   if(t==='m')ex='<div class="hfrX"><span class="hfrDc">caixa vem com '+hfrFmt(Number(i.fator)||Number(i.fatorHist)||4)+'</span>'+hfrCampo('BDJ','hfrBj',s.bdj,'quantas?',hfrNum(s.bdj)>0)+hfrBip(s,false)+'</div>';
