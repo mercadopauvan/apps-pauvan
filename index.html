@@ -2648,12 +2648,19 @@ $('fotoCombo').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fot
    que vem com meia caixa. Morango: caixas + total de bdj. Uva e tomate cereja: a granel ou bdj (quantas bdj + código de barras).
    A contagem fica guardada no aparelho e só vai para o servidor no botão TERMINOU DE DESCER — CONFERIR (o mesmo salvarConfItem). */
 var hfrSt={},hfrNf='',hfrOff={},hfrUlt=null,hfrZero=false,hfrBusy=false,hfrBipId='',hfrAbriu='';
-var HFR_UN={CX:'caixa',SC:'saco',MC:'maço',UN:'unidade',FD:'fardo',KG:'kg',PCT:'pacote',PC:'pacote',BDJ:'bdj',DZ:'dúzia'};
+var HFR_UN={CX:'caixa',SC:'saco',MC:'maço',UN:'UN',FD:'fardo',KG:'KG',PCT:'pacote',PC:'pacote',BDJ:'bdj',DZ:'dúzia'};
 function hfrForn(){var nf=confNF&&confNF.nf;return !!nf&&/SEMPRE BOM|VERDUR/.test(semAc(nf.forn||'').toUpperCase());}
 function hfrModo(){var nf=confNF&&confNF.nf;return hfrForn()&&nf.status!=='CONCLUIDA'&&!hfrOff[nf.idNf];}
 function hfrNum(v){var n=parseFloat(String(v==null?'':v).replace(',','.'));return n>0?Math.round(n*1000)/1000:0;}
 function hfrFmt(n){return String(Math.round((Number(n)||0)*1000)/1000).replace('.',',');}
 function hfrUn(i,n){var u=HFR_UN[String(i.un||'').toUpperCase()]||String(i.un||'').toLowerCase();return u;}
+function hfrUnTxt(i){ // v225: "caixa 18 KG" / "saco 24 KG" (kg por volume, da nota; se a nota não traz, o da última entrada ou o do nome na nota)
+  var u=hfrUn(i),U=String(i.un||'').toUpperCase();if(U==='KG'||U==='UN')return u;
+  var f=Number(i.fator)||0,m=String(i.descNf||'').match(/(\d+(?:[.,]\d+)?)\s*KG\b/i),kgNome=m?parseFloat(m[1].replace(',','.')):0;
+  var porKg=i.unPlenus?/QUILO/.test(i.unPlenus):/\bKG\s*\**\s*$/i.test(String(i.produto||''));
+  if(!f&&kgNome&&porKg)f=kgNome;if(!f)f=Number(i.fatorHist)||0;if(!f)return u;
+  return u+' '+(porKg?hfrFmt(f)+' KG':'c/ '+hfrFmt(f)+' UN');
+}
 function hfrTipo(i){var d=semAc(i.produto||'').toUpperCase();
   if(/BROCOL|COUVE.?FLOR|REPOLHO ROXO|ACELGA|ALHO.?PORO/.test(d))return 'p';
   if(/MORANGO/.test(d))return 'm';
@@ -2695,7 +2702,13 @@ function hfrCarrega(){
 }
 function hfrSujo(i){var s=hfrSt[i.idItem];return !!s&&(i.status==='PENDENTE'||hfrSig(s)!==s.env||s.rec===1);}
 function hfrTem(i,s){return hfrTipo(i)==='k'?hfrNum(s.kg)>0:s.n>0;}
-function hfrNome(i){return String(i.produto||'').replace(/\s*\*+\s*$/,'').replace(/\s+KG\s*$/i,'');}
+function hfrNome(i){var p=String(i.produto||'').replace(/\s*\*+\s*$/,'').replace(/\s+KG\s*$/i,''),d=hfrSepNome(i);return d||p;}
+function hfrSepNome(i){ // v225: mesmo cadastro em linhas separadas da nota (pimentão amarelo / vermelho): mostra o nome da nota
+  if(i.grupo||i.grupoDe||i.combo||!i.descNf||!(i.pares||[]).length)return '';
+  var d=String(i.descNf).replace(/^\*+\s*/,'').replace(/^\s*\d+\s*-\s*/,'').replace(/\s+\d+([.,]\d+)?\s*KG\s*$/i,'').replace(/\s+KG\s*$/i,'').trim().toUpperCase();
+  var outros=confNF.itens.filter(function(x){return x!==i&&(i.pares||[]).some(function(p){return p.idItem===x.idItem;});});
+  return d&&outros.some(function(x){return String(x.descNf||'').toUpperCase().indexOf(d)!==0;})?d:'';
+}
 function hfrLista(){
   var visto={};
   return confNF.itens.filter(function(i){if(i.grupoDe)return false;if(i.combo){if(visto[i.combo.id])return false;visto[i.combo.id]=1;}return true;})
@@ -2717,14 +2730,14 @@ function hfrLinha(i){
   else if(hfrMeia(i)==='SO')ctr='<button type="button" class="hfrMe'+(s.n>0?' on':'')+'" data-a="so">'+(s.n>0?'✓ ':'')+'½ '+esc(un)+'</button>';
   else ctr='<button type="button" class="hfrMn" data-a="-">−</button><input class="hfrN'+(on?' on':'')+'" type="text" inputmode="decimal" autocomplete="off" value="'+hfrFmt(s.n)+'"><button type="button" class="hfrMa" data-a="+">+</button>'+(hfrMeia(i)==='MAIS'?'<button type="button" class="hfrMa hf" data-a="h">½</button>':'');
   var ex='';
-  if(t==='p'||t==='k')ex='<div class="hfrX">'+hfrCampo('PESO TOTAL (kg)','hfrKg',s.kg,'pesar',hfrNum(s.kg)>0,'decimal')+'</div>';
+  if(t==='p'||t==='k')ex='<div class="hfrX">'+hfrCampo('PESO TOTAL (KG)','hfrKg',s.kg,'pesar',hfrNum(s.kg)>0,'decimal')+'</div>';
   if(t==='m')ex='<div class="hfrX"><span class="hfrDc">caixa vem com '+hfrFmt(Number(i.fator)||Number(i.fatorHist)||4)+'</span>'+hfrCampo('BDJ','hfrBj',s.bdj,'quantas?',hfrNum(s.bdj)>0)+hfrBip(s,false)+'</div>';
   if(t==='u'||t==='t'){
     var ops=t==='u'?[['SACOLA/KG','A granel'],['BANDEJA 500G','Bdj 500g'],['BANDEJA 250G','Bdj 250g']]:[['SACOLA/KG','A granel'],['BANDEJA 300G','Bdj 300g']];
     ex='<div class="hfrOp">'+ops.map(function(o){return '<button type="button" data-a="op" data-o="'+o[0]+'"'+(s.op===o[0]?' class="on"':'')+'>'+o[1]+'</button>';}).join('')+'</div>';
     if(/^BANDEJA/.test(s.op))ex+='<div class="hfrX">'+hfrCampo('BDJ','hfrBj',s.bdj,'quantas?',hfrNum(s.bdj)>0)+hfrBip(s,true)+'</div>';
   }
-  return '<div class="hfrR'+(t==='p'||t==='k'?' pes':(t!=='n'?' bdj':''))+(on?' on':'')+(s.rec===1?' rec':'')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+esc(un)+(t==='p'?' · <span class="pz">⚖️ pesado</span>':'')+' · <u data-a="o">outro caso</u></small>'+marca+'</div><div class="hfrC">'+ctr+'</div></div>'+hfrJunto(i)+ex+'</div>';
+  return '<div class="hfrR'+(t==='p'||t==='k'?' pes':(t!=='n'?' bdj':''))+(on?' on':'')+(s.rec===1?' rec':'')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+(hfrSepNome(i)?esc(String(i.produto||'').replace(/\s+KG\s*$/i,''))+' · ':'')+esc(hfrUnTxt(i))+(t==='p'?' · <span class="pz">⚖️ pesado</span>':'')+' · <u data-a="o">outro caso</u></small>'+marca+'</div><div class="hfrC">'+ctr+'</div></div>'+hfrJunto(i)+ex+'</div>';
 }
 function hfrBip(s,obrig){
   if(s.cod)return '<button type="button" class="hfrBp '+(s.codSt==='NOVO'?'nv':'ok')+'" data-a="bip">'+(s.codSt==='NOVO'?'⚠ código novo':'✓ código ok')+'</button>';
