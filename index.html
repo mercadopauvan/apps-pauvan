@@ -507,6 +507,8 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 .hfrBp{height:40px;padding:0 10px;border-radius:11px;border:2px solid #1e3a8a;background:#1e3a8a;color:#fff;font:inherit;font-weight:800;font-size:13px;white-space:nowrap}.hfrBp.ok{background:#dcfce7;border-color:#86efac;color:#166534}.hfrBp.nv{background:#fef3c7;border-color:#fcd34d;color:#92400e}
 .hfrOp{display:flex;gap:5px;margin-top:6px}.hfrOp button{flex:1;height:38px;border-radius:11px;border:2px solid #d1d5db;background:#fff;color:#374151;font:inherit;font-weight:800;font-size:12.5px;padding:0}.hfrOp button.on{background:#14532d;border-color:#14532d;color:#fff}
 .hfrJt{margin-top:5px;background:#fef9c3;color:#713f12;border-radius:9px;padding:5px 8px;font-size:12px;line-height:1.3}
+.hfrMu{background:#dbeafe;color:#1e40af;border-radius:12px;padding:8px 12px;margin:8px 0 0;font-size:13px;font-weight:700;line-height:1.35}
+.hfrCn{background:#f0fdf4;border:2px solid #86efac;border-radius:14px;padding:10px 12px;margin:10px 0;font-size:13.5px;color:#14532d}.hfrCn .btn{display:block;width:100%;margin:8px 0 0;background:#14532d;color:#fff}
 .hfrAv{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13.5px;line-height:1.35}.hfrAv.az{background:#dbeafe;color:#1e40af}
 .hfrZe{background:#fef3c7;color:#92400e;border:2px solid #fcd34d;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px;line-height:1.4}.hfrZe div{display:flex;gap:6px;margin-top:8px}.hfrZe button{flex:1;border-radius:11px;border:2px solid #d1d5db;background:#fff;color:#374151;font:inherit;font-weight:800;font-size:13px;padding:11px 4px}.hfrZe button.nv{background:#b45309;border-color:#b45309;color:#fff}
 .hfrOk{background:#1e3a8a!important;color:#fff!important;margin-top:10px}.hfrAnt{display:block;width:100%;margin:10px 0 4px;border:0;background:transparent;color:#6b7280;font:inherit;font-size:12.5px;text-decoration:underline;padding:8px}
@@ -2450,6 +2452,8 @@ function renderConfNF(){
   if(nf.aviso){$('nfTop').insertAdjacentHTML('beforeend',avBox(nf.aviso,nf.idNf,true));avLigar($('nfTop'),nf.idNf);} // v93
   var hfM=hfrModo();$('hfrBox').style.display=hfM?'':'none';$('confItens').style.display=hfM?'none':'';try{$('confBusca').parentNode.style.display=hfM?'none':'';}catch(e){} // v224: Sempre Bom e Verdurão abrem em lista
   if(!hfM&&hfrForn()&&nf.status!=='CONCLUIDA')$('nfTop').insertAdjacentHTML('beforeend','<button type="button" class="hfrAnt" onclick="delete hfrOff[confNF.idNf];renderConfNF()">🥬 voltar para a lista de recebimento</button>');
+  if(hfrForn()&&nf.status==='CONCLUIDA'){hfrConc[nf.idNf]=1;var oc226=hfrOutrasIds();if(oc226.length)$('nfTop').insertAdjacentHTML('beforeend','<button type="button" class="btn hfrOk" onclick="abrirConfNF(\''+oc226[0]+'\')">➡ CONCLUIR AS OUTRAS NOTAS DESTE RECEBIMENTO ('+oc226.length+')</button>');} // v226
+  if(hfM&&!confNF.outrasOk){if(!confNF.outras)hfrCarregarOutras();if(!confNF.outrasOk){$('hfrBox').innerHTML='<p class="dica">Carregando as outras notas deste recebimento…</p>';$('btConcluir').style.display='none';return;}}
   if(hfM){hfrRender();try{renderExtras();}catch(e){}return;}
   var f=semAc(($('confBusca').value||'').trim()).toUpperCase();
   var ul=$('confItens');ul.innerHTML='';var feitos=0;
@@ -2668,17 +2672,49 @@ function hfrTipo(i){var d=semAc(i.produto||'').toUpperCase();
   if(/\bUVAS?\b/.test(d))return 'u';
   if(String(i.un).toUpperCase()==='KG')return 'k';
   return 'n';}
-function hfrMeia(i){if(!i.grupo)return i.meia||'';var ms=confNF.itens.filter(function(x){return i.grupo.indexOf(x.idItem)>=0;}),h=ms.filter(function(x){return x.meia;}).length;if(h%2===0)return '';return ms.length===1&&ms[0].meia==='SO'?'SO':'MAIS';} // v224.1: produto em duas linhas da nota (ex.: 0,5 + 0,5 caixa) conta junto
+/* v226 — VÁRIAS NOTAS JUNTAS: as notas pendentes do mesmo fornecedor (ex.: Sempre Bom normal + bonificada) abrem numa lista só.
+   Produto repetido entre notas vira uma linha (contagem única): a bonificada enche primeiro e a sobra/falta fica na nota normal
+   (o servidor corta no "teto" da nota e devolve a sobra — a tela não mostra as quantidades). Cada nota é concluída separada. */
+var hfrConc={},hfrAbrirDepois='',hfrConcDepois='',hfrDup={};
+function hfrNotas(){var l=[{idNf:confNF.idNf,nf:confNF.nf,itens:confNF.itens}],o=confNF.outras||{};Object.keys(o).forEach(function(k){l.push(o[k]);});return l;}
+function hfrItens(){var t=[];hfrNotas().forEach(function(n){(n.itens||[]).forEach(function(i){i._nf=n.idNf;i._nfN=n.nf?n.nf.nf:'';i._bon=!!(n.nf&&n.nf.bonif)||!!i.bonifItem;t.push(i);});});return t;}
+function hfrDaNota(i){var n=hfrNotas().filter(function(x){return x.idNf===i._nf;})[0];return n?n.itens:confNF.itens;}
+function hfrTodos(i){return (i._mem||[]).concat([i]);}
+function hfrPend(i){return hfrTodos(i).some(function(a){return a.status==='PENDENTE';});}
+function hfrConfd(i){return hfrTodos(i).every(function(a){return a.status==='CONFERIDO';});}
+function hfrDiv(i){return hfrTodos(i).some(function(a){return a.diverg;});}
+function hfrOutrasIds(){var nf=confNF.nf,f=semAc(nf.forn||'').toUpperCase().trim();if(!confCache||!confCache.pendentes)return [];return confCache.pendentes.filter(function(o){return o.idNf!==confNF.idNf&&o.status!=='CONCLUIDA'&&!hfrConc[o.idNf]&&semAc(o.forn||'').toUpperCase().trim()===f;}).map(function(o){return o.idNf;});}
+function hfrCarregarOutras(){
+  var alvo=confNF,ids=hfrOutrasIds();alvo.outras={};
+  if(!ids.length){alvo.outrasOk=true;return;}
+  alvo.outrasOk=false;var falta=ids.length;
+  ids.forEach(function(id){var q={acao:'confItens',idNf:id};api(q).catch(function(){return api(q);}).then(function(r){if(r&&r.ok&&r.nf&&r.nf.status!=='CONCLUIDA')alvo.outras[id]={idNf:id,nf:r.nf,itens:r.itens||[]};}).catch(function(){}).then(function(){if(--falta===0){alvo.outrasOk=true;if(confNF===alvo&&$('tConfNF').classList.contains('on'))renderConfNF();}});});
+}
+function hfrMontar(){
+  var its=hfrItens(),g={};its.forEach(function(i){delete i._mem;delete i._de;});
+  if(hfrNotas().length<2)return;
+  its.forEach(function(i){if(!i.sku||i.grupo||i.grupoDe||i.combo||(i.pares||[]).length||hfrTipo(i)!=='n'||hfrEspBase(i))return;(g[i.sku]=g[i.sku]||[]).push(i);});
+  Object.keys(g).forEach(function(k){
+    var l=g[k];if(l.length<2)return;var nfs={};if(l.some(function(i){if(nfs[i._nf])return true;nfs[i._nf]=1;return false;}))return;
+    if(l.some(function(i){return String(i.un)!==String(l[0].un);}))return;
+    var comp=l.filter(function(i){return !i._bon;}),pri=comp.length?comp[comp.length-1]:l[l.length-1];
+    pri._mem=l.filter(function(i){return i!==pri;}).sort(function(a,b){return (b._bon?1:0)-(a._bon?1:0);});pri._mem.forEach(function(m){m._de=pri.idItem;});
+  });
+}
+function hfrMeia(i){if(i._mem){var hh=hfrTodos(i).filter(function(x){return x.meia;}).length;return hh%2?'MAIS':'';}if(!i.grupo)return i.meia||'';var ms=hfrDaNota(i).filter(function(x){return i.grupo.indexOf(x.idItem)>=0;}),h=ms.filter(function(x){return x.meia;}).length;if(h%2===0)return '';return ms.length===1&&ms[0].meia==='SO'?'SO':'MAIS';} // v224.1: produto em duas linhas da nota (ex.: 0,5 + 0,5 caixa) conta junto
 function hfrJunto(i){ // v225: produto que vem em mais de uma linha da nota (ex.: pimentão amarelo + vermelho, ou compra + bonificado): mostra como veio na nota e conta junto
-  if(!i.grupo)return '';var ms=confNF.itens.filter(function(x){return i.grupo.indexOf(x.idItem)>=0;}),bon=ms.some(function(x){return x.bonifItem;});
+  if(i._mem){var bm=hfrTodos(i).filter(function(x){return x._bon;}),nn=hfrTodos(i).map(function(x){return 'NF '+x._nfN+(x._bon?' 🎁':'');});return '<div class="hfrJt">'+(bm.length?'🎁 parte deste produto é BONIFICADA ('+esc(bm.map(function(x){return 'NF '+x._nfN;}).join(', '))+'). ':'Vem em '+nn.length+' notas ('+esc(nn.join(' + '))+'). ')+'Conte tudo junto.</div>';}
+  if(!i.grupo)return '';var ms=hfrDaNota(i).filter(function(x){return i.grupo.indexOf(x.idItem)>=0;}),bon=ms.some(function(x){return x.bonifItem;});
   var nomes=[];ms.forEach(function(x){var d=String(x.descNf||'').replace(/^\*+\s*/,'').replace(/^\s*\d+\s*-\s*/,'').trim();if(d)nomes.push((x.meia==='SO'?'½ ':'')+d+(x.bonifItem?' 🎁':''));});
   var dif=nomes.length>1&&nomes.some(function(n){return n.replace(/ 🎁$/,'').replace(/^½ /,'')!==nomes[0].replace(/ 🎁$/,'').replace(/^½ /,'');});
   return '<div class="hfrJt">'+(bon?'🎁 parte deste produto é BONIFICADA nesta nota. ':'')+(dif?'Na nota: <b>'+nomes.map(esc).join('</b> + <b>')+'</b>. ':(bon?'':'Vem em '+ms.length+' linhas na nota. '))+'Conte tudo junto.</div>';
 }
-function hfrEsp(i){return !!(i.combo||(i.grupo&&i.status!=='PENDENTE'&&!(hfrSt[i.idItem]&&hfrSt[i.idItem].env))||i.devolver||i.avDev||i.kgUn||i.status==='NAO VEIO'||i.status==='RECUSADO'||i.faltaQtd>0||(i.lotes||[]).length>1||(i.trocas||[]).length||(i.status==='CONFERIDO'&&i.lotes&&i.lotes[0]&&i.lotes[0].forma==='PECAS'));}
+function hfrEsp(i){return hfrEspBase(i)||!!(i.grupo&&i.status!=='PENDENTE'&&!(hfrSt[i.idItem]&&hfrSt[i.idItem].env));}
+function hfrEspBase(i){return !!(i.combo||i.devolver||i.avDev||i.kgUn||i.status==='NAO VEIO'||i.status==='RECUSADO'||i.faltaQtd>0||(i.lotes||[]).length>1||(i.trocas||[]).length||(i.status==='CONFERIDO'&&i.lotes&&i.lotes[0]&&i.lotes[0].forma==='PECAS'));}
 function hfrSig(s){return [s.n,s.kg,s.op,s.bdj,s.cod].join('|');}
 function hfrIni(i){
   var s={n:0,kg:'',op:'',bdj:'',cod:'',codSt:'',rec:0,env:''},l=i.status==='CONFERIDO'&&i.lotes&&i.lotes[0];
+  if(i._mem){if(hfrConfd(i)){hfrTodos(i).forEach(function(a){var la=a.lotes&&a.lotes[0];s.n+=la?Number(la.qtdDig)||0:0;});s.n=Math.round(s.n*1000)/1000;s.env=hfrSig(s);}if(hfrTodos(i).some(function(a){return confReconte[a.idItem]===1;}))s.rec=1;return s;}
   if(l){
     if(l.forma==='KGCX'||l.forma==='KG'){s.kg=hfrFmt(l.qtdDig);s.n=Number(l.pecas)||0;}else s.n=Number(l.qtdDig)||0;
     var e=String(l.emb||'');s.op=/^BANDEJA \d/.test(e)||e==='SACOLA/KG'?e:'';
@@ -2691,27 +2727,28 @@ function hfrIni(i){
 }
 function hfrGuarda(){try{localStorage.setItem('ci_hfr_'+hfrNf,JSON.stringify(hfrSt));}catch(e){}}
 function hfrCarrega(){
-  var id=confNF.idNf;
-  if(hfrNf!==id){hfrNf=id;hfrSt={};hfrUlt=null;hfrZero=false;try{hfrSt=JSON.parse(localStorage.getItem('ci_hfr_'+id)||'{}')||{};}catch(e){hfrSt={};}}
-  confNF.itens.forEach(function(i){
-    if(i.grupoDe||hfrEsp(i)){delete hfrSt[i.idItem];return;}
+  hfrMontar();var ids226=hfrNotas().map(function(n){return n.idNf;}).sort(),id=ids226[0];
+  if(hfrNf!==id){hfrNf=id;hfrSt={};hfrUlt=null;hfrZero=false;try{hfrSt=JSON.parse(localStorage.getItem('ci_hfr_'+id)||'{}')||{};}catch(e){hfrSt={};}
+    ids226.forEach(function(x){if(x===id)return;try{var o=JSON.parse(localStorage.getItem('ci_hfr_'+x)||'{}')||{};Object.keys(o).forEach(function(k){if(!hfrSt[k])hfrSt[k]=o[k];});}catch(e){}});} // contagem começada com a nota aberta sozinha não se perde
+  hfrItens().forEach(function(i){
+    if(i._de||i.grupoDe||hfrEsp(i)){delete hfrSt[i.idItem];return;}
     var ini=hfrIni(i),s=hfrSt[i.idItem];
     var intacto=s&&(hfrSig(s)===s.env||(s.env===''&&hfrSig(s)==='0||||'));
-    if(!s||(!i.grupo&&((intacto&&s.env!==ini.env&&!s.rec)||(hfrAbriu===i.idItem&&s.env!==ini.env))))hfrSt[i.idItem]=ini; // sem contagem local por enviar (ou mexeu pelo cartão antigo): vale o que está no servidor
+    if(!s||(!i.grupo&&!i._mem&&((intacto&&s.env!==ini.env&&!s.rec)||(hfrAbriu===i.idItem&&s.env!==ini.env))))hfrSt[i.idItem]=ini; // sem contagem local por enviar (ou mexeu pelo cartão antigo): vale o que está no servidor
   });
 }
-function hfrSujo(i){var s=hfrSt[i.idItem];return !!s&&(i.status==='PENDENTE'||hfrSig(s)!==s.env||s.rec===1);}
+function hfrSujo(i){var s=hfrSt[i.idItem];return !!s&&(hfrPend(i)||hfrSig(s)!==s.env||s.rec===1);}
 function hfrTem(i,s){return hfrTipo(i)==='k'?hfrNum(s.kg)>0:s.n>0;}
 function hfrNome(i){var p=String(i.produto||'').replace(/\s*\*+\s*$/,'').replace(/\s+KG\s*$/i,''),d=hfrSepNome(i);return d||p;}
 function hfrSepNome(i){ // v225: mesmo cadastro em linhas separadas da nota (pimentão amarelo / vermelho): mostra o nome da nota
   if(i.grupo||i.grupoDe||i.combo||!i.descNf||!(i.pares||[]).length)return '';
   var d=String(i.descNf).replace(/^\*+\s*/,'').replace(/^\s*\d+\s*-\s*/,'').replace(/\s+\d+([.,]\d+)?\s*KG\s*$/i,'').replace(/\s+KG\s*$/i,'').trim().toUpperCase();
-  var outros=confNF.itens.filter(function(x){return x!==i&&(i.pares||[]).some(function(p){return p.idItem===x.idItem;});});
+  var outros=hfrDaNota(i).filter(function(x){return x!==i&&(i.pares||[]).some(function(p){return p.idItem===x.idItem;});});
   return d&&outros.some(function(x){return String(x.descNf||'').toUpperCase().indexOf(d)!==0;})?d:'';
 }
 function hfrLista(){
   var visto={};
-  return confNF.itens.filter(function(i){if(i.grupoDe)return false;if(i.combo){if(visto[i.combo.id])return false;visto[i.combo.id]=1;}return true;})
+  return hfrItens().filter(function(i){if(i._de||i.grupoDe)return false;if(i.combo){if(visto[i.combo.id])return false;visto[i.combo.id]=1;}return true;})
     .sort(function(a,b){var x=semAc(a.combo?a.combo.nome:hfrNome(a)).toUpperCase(),y=semAc(b.combo?b.combo.nome:hfrNome(b)).toUpperCase();return x<y?-1:(x>y?1:0);});
 }
 function hfrFigura(i){try{return hfFig(i.sku,i.produto);}catch(e){return '';}}
@@ -2724,7 +2761,7 @@ function hfrLinha(i){
     return '<div class="hfrR esp'+(i.status==='PENDENTE'?'':' fe')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+esc(stx)+(mot?' · '+esc(mot):'')+'</small></div><div class="hfrC"><button type="button" class="hfrAb" data-a="o">ABRIR</button></div></div></div>';
   }
   var s=hfrSt[i.idItem],t=hfrTipo(i),on=hfrTem(i,s),suj=hfrSujo(i),un=hfrUn(i);
-  var marca=s.rec===1?'<em class="rc">NÃO CONFERE — conte de novo</em>':(!suj&&i.status==='CONFERIDO'?(i.diverg?'<em class="dv">não confere · o Celio decide</em>':'<em class="okm">✓ conferido</em>'):'');
+  var marca=s.rec===1?'<em class="rc">NÃO CONFERE — conte de novo</em>':(!suj&&hfrConfd(i)?(hfrDiv(i)?'<em class="dv">não confere · o Celio decide</em>':'<em class="okm">✓ conferido</em>'):'');
   var ctr='';
   if(t==='k')ctr='';
   else if(hfrMeia(i)==='SO')ctr='<button type="button" class="hfrMe'+(s.n>0?' on':'')+'" data-a="so">'+(s.n>0?'✓ ':'')+'½ '+esc(un)+'</button>';
@@ -2737,33 +2774,39 @@ function hfrLinha(i){
     ex='<div class="hfrOp">'+ops.map(function(o){return '<button type="button" data-a="op" data-o="'+o[0]+'"'+(s.op===o[0]?' class="on"':'')+'>'+o[1]+'</button>';}).join('')+'</div>';
     if(/^BANDEJA/.test(s.op))ex+='<div class="hfrX">'+hfrCampo('BDJ','hfrBj',s.bdj,'quantas?',hfrNum(s.bdj)>0)+hfrBip(s,true)+'</div>';
   }
-  return '<div class="hfrR'+(t==='p'||t==='k'?' pes':(t!=='n'?' bdj':''))+(on?' on':'')+(s.rec===1?' rec':'')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+(hfrSepNome(i)?esc(String(i.produto||'').replace(/\s+KG\s*$/i,''))+' · ':'')+esc(hfrUnTxt(i))+(t==='p'?' · <span class="pz">⚖️ pesado</span>':'')+' · <u data-a="o">outro caso</u></small>'+marca+'</div><div class="hfrC">'+ctr+'</div></div>'+hfrJunto(i)+ex+'</div>';
+  return '<div class="hfrR'+(t==='p'||t==='k'?' pes':(t!=='n'?' bdj':''))+(on?' on':'')+(s.rec===1?' rec':'')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+(hfrSepNome(i)?esc(String(i.produto||'').replace(/\s+KG\s*$/i,''))+' · ':'')+esc(hfrUnTxt(i))+(hfrNotas().length>1&&!i._mem?(i._bon?' · 🎁 bonificado':'')+(hfrDup[hfrNome(i)]>1?' · NF '+esc(i._nfN):''):'')+(t==='p'?' · <span class="pz">⚖️ pesado</span>':'')+' · <u data-a="o">outro caso</u></small>'+marca+'</div><div class="hfrC">'+ctr+'</div></div>'+hfrJunto(i)+ex+'</div>';
 }
 function hfrBip(s,obrig){
   if(s.cod)return '<button type="button" class="hfrBp '+(s.codSt==='NOVO'?'nv':'ok')+'" data-a="bip">'+(s.codSt==='NOVO'?'⚠ código novo':'✓ código ok')+'</button>';
   return '<button type="button" class="hfrBp" data-a="bip">📷 bipar código'+(obrig?'':' (se tiver)')+'</button>';
 }
-function hfrVolumes(){var t=0;confNF.itens.forEach(function(i){var s=hfrSt[i.idItem],u=String(i.un).toUpperCase();if(s&&u!=='UN'&&u!=='KG')t+=s.n;});return t;}
+function hfrVolumes(){var t=0;hfrItens().forEach(function(i){var s=hfrSt[i.idItem],u=String(i.un).toUpperCase();if(s&&u!=='UN'&&u!=='KG')t+=s.n;});return t;}
 function hfrRender(){
   var box=$('hfrBox'),nf=confNF.nf;hfrCarrega();
+  var notas=hfrNotas(),multi=notas.length>1;
   var its=hfrLista(),pend=its.filter(function(i){return !hfrEsp(i)&&hfrSujo(i);}).length,espPend=its.filter(function(i){return hfrEsp(i)&&(i.combo?comboItens(i.combo.id).some(function(x){return x.status==='PENDENTE';}):i.status==='PENDENTE');}).length;
   var recs=its.filter(function(i){var s=hfrSt[i.idItem];return s&&s.rec===1;});
-  var h='<div class="hfrTop"><div><small>já desceu</small><b id="hfrVol">'+hfrFmt(hfrVolumes())+' volumes</b></div><div class="hfrU">'+(hfrUlt?'último: <b>'+esc(hfrUlt.txt)+'</b><br><button type="button" data-a="undo">↩ desfazer</button>':'<span>toque em + conforme for descendo</span>')+'</div></div>';
+  hfrDup={};its.forEach(function(i){if(!i.combo){var nm=hfrNome(i);hfrDup[nm]=(hfrDup[nm]||0)+1;}});
+  var h=(multi?'<div class="hfrMu">🚚 Recebendo junto '+notas.length+' notas: '+notas.map(function(n){return 'NF '+esc(n.nf.nf)+(n.nf.bonif?' 🎁':'');}).join(' · ')+'</div>':'')+'<div class="hfrTop"><div><small>já desceu</small><b id="hfrVol">'+hfrFmt(hfrVolumes())+' volumes</b></div><div class="hfrU">'+(hfrUlt?'último: <b>'+esc(hfrUlt.txt)+'</b><br><button type="button" data-a="undo">↩ desfazer</button>':'<span>toque em + conforme for descendo</span>')+'</div></div>';
   if(recs.length)h+='<div class="hfrAv">⚠ Não confere com a nota: <b>'+recs.map(function(i){return esc(hfrNome(i));}).join(', ')+'</b>. Conte de novo com calma, corrija se precisar e toque em CONFERIR outra vez. Se tiver certeza, é só conferir de novo que segue para o Celio decidir.</div>';
   h+='<div class="hfrLs">'+its.map(hfrLinha).join('')+'</div>';
   if(hfrZero){
-    var zs=its.filter(function(i){var s=hfrSt[i.idItem];return s&&i.status==='PENDENTE'&&!hfrTem(i,s);});
+    var zs=its.filter(function(i){var s=hfrSt[i.idItem];return s&&hfrPend(i)&&!hfrTem(i,s);});
     if(zs.length)h+='<div class="hfrZe" id="hfrZe">📦 <b>'+zs.length+' produto'+(zs.length>1?'s':'')+' sem nenhuma contagem:</b><br>'+zs.map(function(i){return esc(hfrNome(i));}).join(', ')+'<div><button type="button" data-a="zv">VOLTAR A CONTAR</button><button type="button" class="nv" data-a="zn">NÃO '+(zs.length>1?'VIERAM':'VEIO')+' — SEGUIR</button></div></div>';
     else hfrZero=false;
   }
   if(pend)h+='<button type="button" class="btn hfrOk" id="hfrOk" data-a="conf"'+(hfrBusy?' disabled':'')+'>✅ TERMINOU DE DESCER — CONFERIR</button>';
   else if(espPend)h+='<div class="hfrAv az">Falta conferir '+espPend+' produto'+(espPend>1?'s':'')+' marcado'+(espPend>1?'s':'')+' com ABRIR.</div>';
+  if(multi&&!pend&&!recs.length){var prontas=notas.filter(function(n){return n.itens.length&&n.itens.every(function(i){return i.status!=='PENDENTE';});});
+    if(prontas.length)h+='<div class="hfrCn" id="hfrCn"><b>Agora conclua cada nota</b> (a cobrança é informada por nota):'+prontas.map(function(n){return '<button type="button" class="btn" data-a="cn" data-nf="'+esc(n.idNf)+'">CONCLUIR NF '+esc(n.nf.nf)+(n.nf.bonif?' 🎁':'')+'</button>';}).join('')+'</div>';}
   h+='<button type="button" class="hfrAnt" data-a="ant">abrir esta nota no modo antigo (item por item)</button>';
   box.innerHTML=h;
   var feitos=confNF.itens.filter(function(i){return i.status!=='PENDENTE';}).length;
-  $('btConcluir').style.display=!pend&&!recs.length&&feitos===confNF.itens.length&&confNF.itens.length?'block':'none';
+  $('btConcluir').style.display=!multi&&!pend&&!recs.length&&feitos===confNF.itens.length&&confNF.itens.length?'block':'none';
+  if(hfrAbrirDepois){var ad=hfrAbrirDepois;hfrAbrirDepois='';var itA=confNF.itens.filter(function(i){return i.idItem===ad;})[0];if(itA){hfrAbriu=ad;abrirConfItem(itA);}}
+  if(hfrConcDepois){var cd=hfrConcDepois;hfrConcDepois='';if(cd===confNF.idNf&&confNF.itens.length&&confNF.itens.every(function(i){return i.status!=='PENDENTE';}))concluirConf();}
 }
-function hfrItem(el){var r=el.closest?el.closest('.hfrR'):null;if(!r)return null;var id=r.getAttribute('data-id');return confNF.itens.filter(function(i){return String(i.idItem)===id;})[0]||null;}
+function hfrItem(el){var r=el.closest?el.closest('.hfrR'):null;if(!r)return null;var id=r.getAttribute('data-id');return hfrItens().filter(function(i){return String(i.idItem)===id;})[0]||null;}
 function hfrMuda(i,n,txt){var s=hfrSt[i.idItem];if(n<0)n=0;n=Math.round(n*1000)/1000;hfrUlt={id:i.idItem,ant:s.n,txt:txt+' '+hfrNome(i)};s.n=n;hfrGuarda();vibra();hfrRender();}
 function hfrClique(e){
   var el=e.target;while(el&&el!==this&&!(el.getAttribute&&el.getAttribute('data-a')))el=el.parentNode;if(!el||el===this||hfrBusy)return;
@@ -2773,8 +2816,9 @@ function hfrClique(e){
   if(a==='conf'){hfrConferir(false);return;}
   if(a==='zv'){hfrZero=false;hfrRender();return;}
   if(a==='zn'){hfrConferir(true);return;}
+  if(a==='cn'){var idC=el.getAttribute('data-nf');vibra();if(idC===confNF.idNf)concluirConf();else{hfrConcDepois=idC;abrirConfNF(idC);}return;}
   if(!i)return;
-  if(a==='o'){vibra();hfrAbriu=i.idItem;if(i.combo)abrirCombo(i.combo.id);else abrirConfItem(i);return;}
+  if(a==='o'){vibra();if(i._nf&&i._nf!==confNF.idNf){hfrAbrirDepois=i.idItem;abrirConfNF(i._nf);return;}hfrAbriu=i.idItem;if(i.combo)abrirCombo(i.combo.id);else abrirConfItem(i);return;}
   if(!s)return;
   if(a==='+')return hfrMuda(i,s.n+1,'+1');
   if(a==='h')return hfrMuda(i,s.n+0.5,'+½');
@@ -2823,7 +2867,7 @@ function hfrConferir(zerosNaoVieram){
   var its=hfrLista().filter(function(i){return !hfrEsp(i)&&hfrSt[i.idItem]&&hfrSujo(i);}),fila=[];
   for(var k=0;k<its.length;k++){
     var i=its[k],s=hfrSt[i.idItem];
-    if(!hfrTem(i,s)){if(i.status==='PENDENTE'){if(!zerosNaoVieram){hfrZero=true;hfrRender();try{$('hfrZe').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}fila.push({i:i,nv:true});continue;}
+    if(!hfrTem(i,s)){if(hfrPend(i)){if(!zerosNaoVieram){hfrZero=true;hfrRender();try{$('hfrZe').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}fila.push({i:i,nv:true});continue;}
       hfrFoco(i);return toast(hfrNome(i)+' ficou zerado: toque em "outro caso" para marcar NÃO VEIO','err');}
     var f=hfrFalta(i,s);if(f){hfrFoco(i);return toast(f,'err');}
     fila.push({i:i,s:s});
@@ -2831,32 +2875,47 @@ function hfrConferir(zerosNaoVieram){
   hfrZero=false;
   if(!fila.length){hfrRender();return;}
   hfrBusy=true;hfrUlt=null;vibra();
-  var idNf=confNF.idNf,tot=fila.length,rec=0,falhou='',bt=$('hfrOk');
+  var idNf=confNF.idNf,tot=fila.length,rec=0,falhou='',bt=$('hfrOk'),mexeu={};
   var fim=function(){
     hfrBusy=false;hfrGuarda();
     if(!confNF||confNF.idNf!==idNf)return;
-    if(confNF.nf&&confNF.nf.status==='PENDENTE')confNF.nf.status='EM CONFERENCIA';$('confRes').innerHTML='';renderConfNF();
+    hfrNotas().forEach(function(n){if(mexeu[n.idNf]&&n.nf&&n.nf.status==='PENDENTE')n.nf.status='EM CONFERENCIA';});$('confRes').innerHTML='';renderConfNF();
     if(falhou){toast(falhou,'err');return;}
     if(rec){vibra();toast('Não confere — conte de novo '+(rec>1?'os produtos marcados':'o produto marcado'),'err');window.scrollTo(0,0);return;}
     toast('Gravado','ok');
-    if($('btConcluir').style.display==='block')concluirConf();
+    if(hfrNotas().length>1){try{$('hfrCn').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+    else if($('btConcluir').style.display==='block')concluirConf();
   };
   var prox=function(){
     if(!fila.length||falhou)return fim();
     var x=fila.shift(),i=x.i,s=hfrSt[i.idItem];if(bt)bt.textContent='Conferindo '+(tot-fila.length)+' de '+tot+'…';
-    var tent=(s.rec===1||confReconte[i.idItem])?2:1,lote=x.nv?null:hfrLote(i,s);
-    var p=x.nv?{acao:'salvarConfItem',idNf:idNf,idItem:i.idItem,naoVeio:'NAO VEIO',motivo:'não desceu',token:token,quem:quem}:{acao:'salvarConfItem',idNf:idNf,idItem:i.idItem,lotes:[lote],token:token,quem:quem,tentativa:tent,parcial:''};
-    api(p).then(function(r){
-      if(r&&r.ok){
-        if(x.nv){i.status='NAO VEIO';i.motivo='não desceu';i.lotes=[];i.faltaQtd=0;delete hfrSt[i.idItem];return prox();}
-        i.status='CONFERIDO';i.diverg=r.confere===false;i.faltaQtd=0;i.faltaTipo='';
-        i.lotes=[{forma:lote.forma,qtdDig:lote.qtdDig,fator:lote.fator===''?null:lote.fator,qtd:r.total,validade:'SEM VALIDADE',quem:quem,pecas:lote.pecas===''?null:lote.pecas,emb:lote.emb,qtdEmb:lote.qtdEmb===''?null:lote.qtdEmb,codLido:lote.codLido,codStatus:lote.codStatus,autorizou:''}];
+    var alvos=hfrTodos(i),junto=alvos.length>1,tent=((s&&s.rec===1)||alvos.some(function(a){return confReconte[a.idItem];}))?2:1,resto=s?s.n:0,k=0,ruim=false;
+    var um=function(){
+      if(k>=alvos.length){
+        if(x.nv){delete hfrSt[i.idItem];return prox();}
         s.env=hfrSig(s);
-        if(r.confere===false&&tent===1){s.rec=1;confReconte[i.idItem]=1;rec++;}else{s.rec=0;if(confReconte[i.idItem])confReconte[i.idItem]=2;}
-        prox();
-      }else if(r&&r.reauth){hfrBusy=false;hfrGuarda();toast('Sessão expirada — digite o PIN de novo','err');try{localStorage.removeItem('ci_token');}catch(e){}irPin();}
-      else{falhou=(r&&r.erro)||('Erro ao gravar '+hfrNome(i));prox();}
-    }).catch(function(){falhou='Sem conexão — a contagem ficou guardada no aparelho. Toque em CONFERIR de novo.';prox();});
+        if(ruim&&tent===1){s.rec=1;alvos.forEach(function(a){confReconte[a.idItem]=1;});rec++;}else{s.rec=0;alvos.forEach(function(a){if(confReconte[a.idItem])confReconte[a.idItem]=2;});}
+        return prox();
+      }
+      var a=alvos[k],ult=k===alvos.length-1,lote=null,p;
+      if(x.nv)p={acao:'salvarConfItem',idNf:a._nf||idNf,idItem:a.idItem,naoVeio:'NAO VEIO',motivo:'não desceu',token:token,quem:quem};
+      else{lote=junto?hfrLote(a,{n:resto,kg:'',op:'',bdj:'',cod:'',codSt:''}):hfrLote(i,s);p={acao:'salvarConfItem',idNf:a._nf||idNf,idItem:a.idItem,lotes:[lote],token:token,quem:quem,tentativa:tent,parcial:''};if(junto&&!ult)p.teto=1;}
+      api(p).then(function(r){
+        if(r&&r.ok){
+          mexeu[a._nf||idNf]=1;
+          if(x.nv){a.status='NAO VEIO';a.motivo='não desceu';a.lotes=[];a.faltaQtd=0;}
+          else{
+            var sob=junto&&!ult?(Number(r.sobra)||0):0,usado=junto?Math.round((resto-sob)*1000)/1000:lote.qtdDig;
+            a.status='CONFERIDO';a.diverg=r.confere===false;if(r.confere===false)ruim=true;a.faltaQtd=0;a.faltaTipo='';
+            a.lotes=[{forma:lote.forma,qtdDig:usado,fator:lote.fator===''?null:lote.fator,qtd:r.total,validade:'SEM VALIDADE',quem:quem,pecas:lote.pecas===''?null:lote.pecas,emb:lote.emb,qtdEmb:lote.qtdEmb===''?null:lote.qtdEmb,codLido:lote.codLido,codStatus:lote.codStatus,autorizou:''}];
+            resto=sob;
+          }
+          k++;um();
+        }else if(r&&r.reauth){hfrBusy=false;hfrGuarda();toast('Sessão expirada — digite o PIN de novo','err');try{localStorage.removeItem('ci_token');}catch(e){}irPin();}
+        else{falhou=(r&&r.erro)||('Erro ao gravar '+hfrNome(i));prox();}
+      }).catch(function(){falhou='Sem conexão — a contagem ficou guardada no aparelho. Toque em CONFERIR de novo.';prox();});
+    };
+    um();
   };
   prox();
 }
