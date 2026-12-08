@@ -2683,8 +2683,8 @@ function hfrTodos(i){return (i._mem||[]).concat([i]);}
 function hfrPend(i){return hfrTodos(i).some(function(a){return a.status==='PENDENTE';});}
 function hfrConfd(i){return hfrTodos(i).every(function(a){return a.status==='CONFERIDO';});}
 function hfrDiv(i){return hfrTodos(i).some(function(a){return a.diverg;});}
-function hfrSemana(d){var p=String(d||'').split('/');if(p.length!==3)return '';var x=new Date(+p[2],+p[1]-1,+p[0]);if(isNaN(x))return '';x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();} // segunda-feira da semana de emissão
-function hfrOutrasIds(){var nf=confNF.nf,f=semAc(nf.forn||'').toUpperCase().trim(),sm=hfrSemana(nf.emissao);if(!confCache||!confCache.pendentes||!sm)return [];return confCache.pendentes.filter(function(o){return o.idNf!==confNF.idNf&&o.status!=='CONCLUIDA'&&!hfrConc[o.idNf]&&semAc(o.forn||'').toUpperCase().trim()===f&&hfrSemana(o.emissao)===sm;}).map(function(o){return o.idNf;});}
+function hfrDia(d){var p=String(d||'').split('/');if(p.length!==3)return NaN;return Math.round(new Date(+p[2],+p[1]-1,+p[0]).getTime()/86400000);}
+function hfrOutrasIds(){var nf=confNF.nf,f=semAc(nf.forn||'').toUpperCase().trim(),d0=hfrDia(nf.emissao);if(!confCache||!confCache.pendentes||isNaN(d0))return [];return confCache.pendentes.filter(function(o){return o.idNf!==confNF.idNf&&o.status!=='CONCLUIDA'&&!hfrConc[o.idNf]&&semAc(o.forn||'').toUpperCase().trim()===f&&Math.abs(hfrDia(o.emissao)-d0)<=2;}).map(function(o){return o.idNf;});}
 function hfrCarregarOutras(){
   var alvo=confNF,ids=hfrOutrasIds();alvo.outras={};
   if(!ids.length){alvo.outrasOk=true;return;}
