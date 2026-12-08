@@ -2376,7 +2376,7 @@ function renderConf(){
     if(sem)tg+='<span class="b sem">⚠ '+sem+' sem entrada no Plenus</span>';
     l.filter(function(o){return o.aviso;}).forEach(function(o){tg+=avSelo(o.aviso).replace('</span>',' · NF '+esc(o.nf)+'</span>');}); // v93
     li.innerHTML='<div class="f">'+esc(k)+'<span class="q">'+l.length+' notas</span></div><div class="n">'+l.map(function(o){return (o.forn!==k&&k.indexOf('/')>=0?esc(o.forn)+' ':'')+'NF '+esc(o.nf);}).join(' · ')+'</div>'+tg;
-    li.onclick=function(){confGrupo=k;renderConf();window.scrollTo(0,0);};a.appendChild(li);
+    li.onclick=function(){var dir226='';try{dir226=hfrGrupoDireto(l);}catch(e){}if(dir226){abrirConfNF(dir226);return;}confGrupo=k;renderConf();window.scrollTo(0,0);};a.appendChild(li); // v226.2: Sempre Bom / Verdurão com notas que se juntam abre direto a lista de recebimento
   });
   var hj=new Date();hj.setHours(0,0,0,0);var ultDia=null; // v45: separador por dia (HOJE / ONTEM / ANTEONTEM)
   confCache.concluidas.forEach(function(o){
@@ -2685,6 +2685,12 @@ function hfrConfd(i){return hfrTodos(i).every(function(a){return a.status==='CON
 function hfrDiv(i){return hfrTodos(i).some(function(a){return a.diverg;});}
 function hfrDia(d){var p=String(d||'').split('/');if(p.length!==3)return NaN;return Math.round(new Date(+p[2],+p[1]-1,+p[0]).getTime()/86400000);}
 function hfrOutrasIds(){var nf=confNF.nf,f=semAc(nf.forn||'').toUpperCase().trim(),d0=hfrDia(nf.emissao);if(!confCache||!confCache.pendentes||isNaN(d0))return [];return confCache.pendentes.filter(function(o){return o.idNf!==confNF.idNf&&o.status!=='CONCLUIDA'&&!hfrConc[o.idNf]&&semAc(o.forn||'').toUpperCase().trim()===f&&Math.abs(hfrDia(o.emissao)-d0)<=2;}).map(function(o){return o.idNf;});}
+function hfrGrupoDireto(l){ // grupo da lista de notas -> nota principal para abrir direto (só quando TODAS as notas do grupo se juntam)
+  if(!l||l.length<2||!l.every(function(o){return /SEMPRE BOM|VERDUR/.test(semAc(o.forn||'').toUpperCase())&&semAc(o.forn||'').toUpperCase().trim()===semAc(l[0].forn||'').toUpperCase().trim();}))return '';
+  var pri=l.slice().sort(function(a,b){return (a.bonif?1:0)-(b.bonif?1:0)||(b.itens||0)-(a.itens||0);})[0],d0=hfrDia(pri.emissao);
+  if(isNaN(d0)||!l.every(function(o){return Math.abs(hfrDia(o.emissao)-d0)<=2;}))return '';
+  return pri.idNf;
+}
 function hfrCarregarOutras(){
   var alvo=confNF,ids=hfrOutrasIds();alvo.outras={};
   if(!ids.length){alvo.outrasOk=true;return;}
