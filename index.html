@@ -4606,7 +4606,7 @@ function cxHtmlIni(){
     else if(st==='ABERTO'&&ts.length===1&&!(venda>0))h+='<button class="cxNao" onclick="cxNaoAbriu('+c+',0)">Marcar “caixa não abriu”</button>';
     h+='</div>';});
   h+='</div>';
-  h+='<div class="cxBox"><h3>Conciliação com o banco</h3><span class="cxSub">Anexe os extratos de '+cxDS(d.dia)+' (Bin, Sicoob, Sicredi e vales) e veja, venda por venda, o que bateu com o Plenus.</span><button class="cxBt" onclick="cxConcAbre()">'+(d.conc&&d.conc.st?'Ver a conciliação':'Conciliar')+'</button></div>';
+  h+='<div class="cxBox"><h3>Conciliação com o banco</h3><span class="cxSub">Anexe os extratos de '+cxDS(d.dia)+' (Bin, Sicoob, Sicredi e vales) e veja, venda por venda, o que bateu com o Plenus. Os extratos vão na pasta CONTAS › CONCILIAÇÃO do Drive.</span><button class="cxBt" onclick="cxConcAbre()">'+(d.conc&&d.conc.st?'Ver a conciliação':'Conciliar')+'</button></div>';
   h+='<div class="cxBox"><h3>Fechados</h3>';
   if(!d.fechados.length)h+='<span class="cxSub">Nenhum caixa fechado ainda.</span>';
   d.fechados.forEach(function(f){h+='<div class="cxFechL"><span>Cx 0'+f.cx+(f.turno===2?' · 2º turno':'')+' · '+cxDS(f.dia)+(f.op?' · '+esc(f.op):'')+'</span>'+(f.status==='NAO_ABRIU'?'<span class="cxCz">Não abriu</span>':cxDif(f.dif))+'</div>';});
@@ -4631,6 +4631,9 @@ function cxConcPick(inp){var fs=[].slice.call(inp.files||[]);inp.value='';if(!fs
     rd.readAsDataURL(f);
   })();}
 function cxConcNota(inp){var k=inp.getAttribute('data-k'),t=inp.value.trim(),dia=CX.d.dia;if(!CX.cc||(CX.cc.notas[k]||'')===t)return;v9Api({acao:'cxConcNota',dia:dia,chave:k,texto:t},function(){if(CX.cc&&CX.cc.dia===dia)CX.cc.notas[k]=t;toast('Anotado','ok');});}
+function cxConcPasta(){var dia=CX.d.dia;CX.ccOcup='Lendo a pasta do Drive e conciliando… pode levar até um minuto.';cxPinta();
+  api({acao:'cxConcPasta',dia:dia,quem:quem,token:token}).then(function(r){CX.ccOcup='';if(r&&r.ok){CX.ccRel=r;if(r.atual)cxConcPoe(r.atual);else cxPinta();var er=r.arquivos.filter(function(a){return a.erro||a.como==='ficou';}).length;toast(!r.arquivos.length?'A pasta está vazia':er?'⚠️ '+er+(er===1?' arquivo ficou':' arquivos ficaram')+' na pasta — veja o aviso':'Pasta lida e conciliada',!r.arquivos.length||er?'err':'ok');}else{cxPinta();v9Erro(r);}}).catch(function(){CX.ccOcup='';cxPinta();toast('Sem conexão — tente de novo','err');});}
+function cxConcDia(dia){if(CX.d&&CX.d.dia===dia){window.scrollTo(0,0);cxConcCarrega();return;}cxCarrega(dia,function(){cxConcAbre();});}
 function cxConcTog(f){CX.ccAb[f]=CX.ccAb[f]?0:1;cxPinta();}
 function cxConcIt(x,notas){
   var a='',b='',cls=x.s,k=(x.fo||'')+':'+(x.id||'');
@@ -4652,7 +4655,7 @@ function cxHtmlConc(){
     if(R.semItens&&R.semItens.length)h+='<div class="cxAl">Sem a lista de vendas do Plenus em '+R.semItens.map(function(f){return CC_F.filter(function(x){return x[0]===f;})[0][1];}).join(', ')+': nessas formas a comparação é só pelo total, não venda por venda.</div>';
     if(R.rep&&R.rep.q)h+='<span class="cxSub">Repasses da Bin que entraram no Sicoob neste dia: R$ '+cxM(R.rep.v)+' ('+R.rep.q+'). Não entram na conta do PIX.</span>';
     if(c.res.em)h+='<span class="cxSub" style="font-size:11px">Conciliado em '+esc(c.res.em)+(c.res.por?' por '+esc(c.res.por):'')+'</span>';
-  }else h+='<span class="cxSub">Anexe os arquivos do dia para conciliar.</span>';
+  }else h+='<span class="cxSub">Coloque os extratos na pasta CONTAS › CONCILIAÇÃO do Drive e toque em Conciliar.</span>';
   h+='</div>';
   h+='<div class="cxBox"><h3>Arquivos do dia</h3><div>';
   var tem={},n=0;c.arqs.forEach(function(a){tem[a.tipo]=a;});
@@ -4660,8 +4663,19 @@ function cxHtmlConc(){
     h+='<div class="ccArq'+(n++?'':' p1')+'"><span><b>'+esc(rot)+'</b><small>'+(a?esc(a.nome)+' · '+a.n+(a.n===1?' lançamento':' lançamentos')+' do dia · '+esc(a.por)+' '+esc(String(a.em).substr(0,16)):'ainda não anexado')+'</small></span><span class="ccSelo '+(a?'ok':'cz')+'" style="flex:none">'+(a?'Anexado':'Falta')+'</span></div>';});
   h+='</div>';
   if(CX.ccOcup)h+='<div class="cxOk" role="status">'+esc(CX.ccOcup)+'</div>';
-  h+='<div class="cxG2"><label class="cxBt" style="display:flex;align-items:center;justify-content:center;cursor:pointer'+(CX.ccOcup?';opacity:.5;pointer-events:none':'')+'">Anexar arquivos<input type="file" multiple accept=".xlsx,.ofx,.OFX,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0" onchange="cxConcPick(this)"></label><button class="cxBt sec" onclick="cxConcRodar()"'+(CX.ccOcup||!c.arqs.length?' disabled':'')+'>Conciliar de novo</button></div>';
-  h+='<span class="cxSub" style="font-size:12px">Pode escolher vários de uma vez: cada um é reconhecido pelo conteúdo. Anexar de novo o mesmo tipo substitui o anterior.</span></div>';
+  h+='<button class="cxBt" onclick="cxConcPasta()"'+(CX.ccOcup?' disabled':'')+'>Conciliar</button>';
+  h+='<span class="cxSub" style="font-size:12px">Lê os extratos que estão na pasta CONTAS › CONCILIAÇÃO do Drive, concilia cada dia que já tem as vendas do Plenus e guarda os arquivos. A pasta fica vazia para o dia seguinte.</span>';
+  h+='<div class="cxG2"><label class="cxBt sec m" style="display:flex;align-items:center;justify-content:center;cursor:pointer'+(CX.ccOcup?';opacity:.5;pointer-events:none':'')+'">Anexar daqui<input type="file" multiple accept=".xlsx,.ofx,.OFX,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0" onchange="cxConcPick(this)"></label><button class="cxBt sec m" onclick="cxConcRodar()"'+(CX.ccOcup||!c.arqs.length?' disabled':'')+'>Refazer a conta</button></div></div>';
+  var L=CX.ccRel;
+  if(L){h+='<div class="cxBox"><h3>Última leitura da pasta</h3><span class="cxSub" style="font-size:11px">'+esc(L.em||'')+'</span>';
+    if(!L.arquivos.length)h+='<span class="cxSub">A pasta estava vazia: não havia extrato para ler.</span>';
+    else{h+='<div>';L.arquivos.forEach(function(a,i){var ruim=a.erro||a.como==='ficou';
+      h+='<div class="ccArq'+(i?'':' p1')+'"><span><b>'+esc(a.rot||a.nome)+'</b><small>'+esc(a.nome)+(a.erro?'':' · '+(a.de===a.ate?a.de.substr(0,5):a.de.substr(0,5)+' a '+a.ate.substr(0,5))+' · '+a.n+(a.n===1?' lançamento':' lançamentos'))+'</small>'+(a.erro?'<small class="cxNeg">'+esc(a.erro)+' — ficou na pasta</small>':a.aviso?'<small class="cxNeg">'+esc(a.aviso)+'</small>':'')+'</span><span class="ccSelo '+(ruim?'falta':'ok')+'" style="flex:none">'+(a.erro?'Não li':a.como==='movido'?'Guardado':a.como==='copiado'?'Guardado (cópia)':'Ficou na pasta')+'</span></div>';});h+='</div>';}
+    if(L.dias.length){h+='<h3 style="margin-top:4px">Dias dos arquivos</h3><div>';L.dias.forEach(function(x,i){
+      var selo=!x.plenus?'<span class="ccSelo cz">sem vendas do Plenus</span>':x.st==='ok'?'<span class="ccSelo ok">✅ Bateu</span>':x.st==='falta'?'<span class="ccSelo falta">❌ Falta R$ '+cxM(x.falta)+'</span>':'<span class="ccSelo cz">faltam extratos</span>';
+      var det=[];if(x.plenus){if(x.esp)det.push('⏳ R$ '+cxM(x.esp));if(x.sobra)det.push('➕ R$ '+cxM(x.sobra));if(x.semItens)det.push('sem lista de vendas em '+x.semItens+(x.semItens===1?' forma':' formas'));}
+      h+='<button class="ccArq'+(i?'':' p1')+'" style="all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 0;width:100%;font-size:13px'+(i?';border-top:1px solid #EEF0ED':'')+'" onclick="cxConcDia(\''+x.dia+'\')"><span style="flex:1;min-width:0"><b>'+cxDS(x.dia)+'</b>'+(det.length?'<small style="display:block;color:#4B5A50;font-size:11px">'+det.join(' · ')+'</small>':'')+'</span>'+selo+'</button>';});h+='</div>';}
+    h+='</div>';}
   if(c.res)c.res.formas.forEach(function(o){
     var F=CC_F.filter(function(x){return x[0]===o.f;})[0],ab=CX.ccAb[o.f],selo;
     if(o.st==='semarq')selo='<span class="ccSelo cz">Falta o extrato</span>';else if(o.st==='vazio')selo='<span class="ccSelo cz">Sem movimento</span>';
