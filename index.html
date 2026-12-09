@@ -717,6 +717,33 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 .cxConta{background:#F8FAF7;border-radius:10px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:4px}
 .cxConta div{display:flex;justify-content:space-between}
 .cxConta div.t{border-top:1px solid #C9D0C8;padding-top:4px;font-weight:700}
+.ccTot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ccTot div{border-radius:10px;padding:10px;background:#F8FAF7;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ccTot small{font-size:11px;font-weight:700;color:#4B5A50}
+.ccTot b{font-size:15px;overflow-wrap:anywhere}
+.ccTot .f b{color:#9A2F0B}.ccTot .e b{color:#7A5A00}.ccTot .s b{color:#234E75}
+.ccForma{border:1px solid #E2E6E1;border-radius:12px;background:#fff;overflow:hidden}
+.ccForma>button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:8px;padding:12px;width:100%}
+.ccForma>button:focus-visible{outline:2px solid #1E7B4A;outline-offset:-2px}
+.ccL1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ccL1 b{font-size:15px}
+.ccL1 small{display:block;font-size:11px;font-weight:400;color:#4B5A50}
+.ccPar{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;font-weight:700}
+.ccPar small{display:block;font-size:11px;color:#4B5A50;font-weight:600}
+.ccSelo{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.ccSelo.ok{background:#E5F2EA;color:#145A35}.ccSelo.falta{background:#FBE3DA;color:#9A2F0B}.ccSelo.esp{background:#FFF1CC;color:#7A5A00}.ccSelo.sobra{background:#E1ECF7;color:#234E75}.ccSelo.cz{background:#EEF0ED;color:#4B5A50}
+.ccIt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 12px;border-top:1px solid #EEF0ED;font-size:13px}
+.ccIt small{display:block;color:#4B5A50;font-size:11px;overflow-wrap:anywhere}
+.ccIt .v{font-weight:700;text-align:right;white-space:nowrap}
+.ccIt.falta{background:#FFF7F3}.ccIt.sobra{background:#F4F8FC}
+.ccIt input{grid-column:2/4;height:36px;border:1px solid #C9D0C8;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;color:#16201A;min-width:0;width:100%;background:#fff}
+.ccArq{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #EEF0ED;font-size:13px}
+.ccArq.p1{border-top:0}
+.ccArq>span{flex:1;min-width:0}
+.ccArq small{display:block;color:#4B5A50;font-size:11px;overflow-wrap:anywhere}
+.ccMais{border:0;border-top:1px solid #EEF0ED;background:#F8FAF7;font:inherit;font-size:12px;font-weight:700;color:#1E7B4A;padding:10px;width:100%}
+#tCX.pc .ccPagina{max-width:860px;margin:0 auto;width:100%}
+.ccPagina{display:flex;flex-direction:column;gap:12px}
 .cxTrava{background:#EEF0ED;border-radius:10px;padding:10px 12px;font-size:13px;color:#33413A}
 .cxPnT{overflow-x:auto}
 .cxPn{display:grid;gap:4px;font-size:12px;padding:8px 0;border-top:1px solid #EEF0ED;min-width:max-content}
@@ -1217,7 +1244,7 @@ var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:
   /* v233: 💵 fechamento de caixa direto no banco. re = tudo o que vai direto; le = as que só leem (se o banco não responder, caem no Apps Script).
      Gravam (nunca repetidas às cegas): cxSalvar (operadora, papel, recontagem, conferidos, motivo), cxTurno, cxFechar, cxReabrir, cxNaoAbriu, cxPlenusSalvar, cxOpsMudar.
      Ficam no Apps Script, porque precisam do Google: cxFoto (Drive) e cxLerPdv (Gemini). */
-  {n:'CX',re:/^cx(Dia|Painel|Ano|Salvar|Turno|Fechar|Reabrir|NaoAbriu|PlenusSalvar|OpsMudar)$/,le:/^cx(Dia|Painel|Ano)$/}];
+  {n:'CX',re:/^cx(Dia|Painel|Ano|Salvar|Turno|Fechar|Reabrir|NaoAbriu|PlenusSalvar|OpsMudar|Conc|Conciliar|ConcNota)$/,le:/^cx(Dia|Painel|Ano|Conc)$/}];
 function supaMod(a){a=String(a||'');for(var i=0;i<SUPA_MODS.length;i++)if(SUPA_MODS[i].re.test(a))return SUPA_MODS[i];return null;}
 function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
 function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
@@ -4533,7 +4560,7 @@ function irCX(){pararCamera();mostrar('tCX');try{CX.modo=localStorage.getItem('c
 function cxModo(m){CX.modo=m;try{localStorage.setItem('cx_modo',m);}catch(e){}if(m==='pc'&&(CX.v==='cont'||CX.v==='conf'))CX.v='ini';cxPinta();}
 function cxCarrega(dia,depois){v9Api({acao:'cxDia',dia:dia||''},function(r){CX.d=r;if(CX.cx&&!cxTs(CX.cx)[CX.turno-1])CX.turno=1;cxPinta();if(depois)depois();});}
 function cxIr(v){cxFlush();CX.v=v;CX.plEd=null;if(v==='pnl'&&!CX.pn)cxPnCarrega('');if(v==='ano'&&!CX.an)cxAnCarrega();cxPinta();window.scrollTo(0,0);}
-function cxVoltar(){cxFlush();if(CX.plEd){CX.plEd=null;cxPinta();return;}if(CX.v==='conf'){CX.v='cont';cxPinta();return;}if(CX.v==='cont'){CX.v='ini';cxPinta();return;}if(CX.v==='ano'){CX.v='pnl';cxPinta();return;}if(CX.v==='pnl'){CX.v='ini';cxPinta();return;}irTipo();}
+function cxVoltar(){cxFlush();if(CX.plEd){CX.plEd=null;cxPinta();return;}if(CX.v==='conf'){CX.v='cont';cxPinta();return;}if(CX.v==='cont'||CX.v==='conc'){CX.v='ini';cxPinta();return;}if(CX.v==='ano'){CX.v='pnl';cxPinta();return;}if(CX.v==='pnl'){CX.v='ini';cxPinta();return;}irTipo();}
 V9_VOLTAR.tCX=function(){if(CX.plEd||CX.v!=='ini'){cxVoltar();return true;}return false;};
 function cxPinta(){
   var s=$('tCX');s.className='tela on'+(CX.modo==='pc'?' pc':'');
@@ -4543,6 +4570,7 @@ function cxPinta(){
   if(CX.v==='pnl'){c.innerHTML=cxHtmlPn();return;}
   if(CX.v==='ano'){c.innerHTML=cxHtmlAno();return;}
   if(!CX.d){c.innerHTML='<div class="pdVaz">Carregando…</div>';return;}
+  if(CX.v==='conc'){c.innerHTML=cxHtmlConc();return;}
   if(CX.modo==='pc'){c.innerHTML='<div class="cxPc"><div id="cxColA" style="display:flex;flex-direction:column;gap:12px">'+cxHtmlIni()+'</div><div id="cxColB" style="display:flex;flex-direction:column;gap:12px">'+(CX.cx?(CX.plEd?cxHtmlPl():cxHtmlCont()):'<div class="cxBox cxSub">Escolha um caixa na lista ao lado.</div>')+'</div><div id="cxColC" style="display:flex;flex-direction:column;gap:12px">'+(CX.cx&&!CX.plEd?cxHtmlConf():'')+'</div></div>';return;}
   if(CX.plEd){c.innerHTML=cxHtmlPl();return;}
   c.innerHTML=CX.v==='cont'?cxHtmlCont():CX.v==='conf'?cxHtmlConf():cxHtmlIni();
@@ -4552,7 +4580,7 @@ function cxHtmlIni(){
   var d=CX.d,h='',pls=[1,2,3,4].filter(function(c){return d.plenus[c];}),imp=pls.some(function(c){return d.plenus[c].origem==='PLENUS';});
   var ontem=cxBr(new Date(cxData(d.hoje).getTime()-86400000));
   h+='<div class="cxBox"><div class="cxDiaNav"><button class="cxAr" aria-label="Dia anterior" onclick="cxDiaMv(-1)">‹</button><b>Para fechar · '+cxDS(d.dia)+(d.dia===ontem?' <span class="cxSub" style="font-weight:400">(ontem)</span>':'')+'</b><button class="cxAr" aria-label="Próximo dia" onclick="cxDiaMv(1)"'+(d.dia===d.hoje?' disabled':'')+'>›</button></div>';
-  h+='<div class="cxChips">'+(d.fer?'<span class="cxChip rd">Feriado · '+esc(d.fer)+'</span>':cxData(d.dia).getDay()===0?'<span class="cxChip rd">Domingo</span>':'')+'<span class="cxChip'+(pls.length?'':' pend')+'">'+(imp?'Plenus importado':pls.length?'Plenus digitado ('+pls.length+' de 4)':'Plenus pendente')+'</span><span class="cxChip cinza">Bin · fase 3</span><span class="cxChip pend">Extrato Sicoob pendente</span></div></div>';
+  h+='<div class="cxChips">'+(d.fer?'<span class="cxChip rd">Feriado · '+esc(d.fer)+'</span>':cxData(d.dia).getDay()===0?'<span class="cxChip rd">Domingo</span>':'')+'<span class="cxChip'+(pls.length?'':' pend')+'">'+(imp?'Plenus importado':pls.length?'Plenus digitado ('+pls.length+' de 4)':'Plenus pendente')+'</span>'+cxConcChip(d.conc)+'</div></div>';
   var usados={};[1,2,3,4].forEach(function(c){cxTs(c).forEach(function(t){cxOpsDe(t.op).forEach(function(n){usados[n]=c+'/'+t.turno;});});});
   h+='<div class="cxBox"><h3>Quem trabalhou em cada caixa?</h3><div>';
   [1,2,3,4].forEach(function(c){var ts=cxTs(c);ts.forEach(function(t,i){
@@ -4578,12 +4606,78 @@ function cxHtmlIni(){
     else if(st==='ABERTO'&&ts.length===1&&!(venda>0))h+='<button class="cxNao" onclick="cxNaoAbriu('+c+',0)">Marcar “caixa não abriu”</button>';
     h+='</div>';});
   h+='</div>';
+  h+='<div class="cxBox"><h3>Conciliação com o banco</h3><span class="cxSub">Anexe os extratos de '+cxDS(d.dia)+' (Bin, Sicoob, Sicredi e vales) e veja, venda por venda, o que bateu com o Plenus.</span><button class="cxBt" onclick="cxConcAbre()">'+(d.conc&&d.conc.st?'Ver a conciliação':'Conciliar')+'</button></div>';
   h+='<div class="cxBox"><h3>Fechados</h3>';
   if(!d.fechados.length)h+='<span class="cxSub">Nenhum caixa fechado ainda.</span>';
   d.fechados.forEach(function(f){h+='<div class="cxFechL"><span>Cx 0'+f.cx+(f.turno===2?' · 2º turno':'')+' · '+cxDS(f.dia)+(f.op?' · '+esc(f.op):'')+'</span>'+(f.status==='NAO_ABRIU'?'<span class="cxCz">Não abriu</span>':cxDif(f.dif))+'</div>';});
   h+='</div>';return h;
 }
-function cxDiaMv(n){cxFlush();var dt=new Date(cxData(CX.d.dia).getTime()+n*86400000+3600000);CX.cx=0;CX.plEd=null;cxCarrega(cxBr(dt));}
+// ---------- 🏦 conciliação: extratos do dia x vendas do Plenus ----------
+var CC_F=[['pix','PIX chave','Sicoob'],['tefP','PIX QR Code','Sicredi'],['tefC','TEF crédito','Bin'],['tefD','TEF débito','Bin e vales'],['pos','Maquininha (POS)','Bin e vales']];
+var CC_ESP=[['BIN','Bin · relatório detalhado de vendas (xlsx)'],['SICOOB','Sicoob · extrato (OFX)'],['SICREDI','Sicredi · extrato (OFX)'],['ALELO','Alelo · vendas (xlsx)']];
+var CC_IC={ok:'✅',esp:'⏳',falta:'❌',sobra:'➕',banco:'·'};
+function cxConcChip(c){if(!c||!c.st)return '<span class="cxChip cinza">Conciliação pendente</span>';if(c.st==='ok')return '<span class="cxChip">Conciliado ✅</span>';if(c.st==='falta')return '<span class="cxChip pend">Conciliação: falta R$ '+cxM(c.falta)+'</span>';return '<span class="cxChip pend">Conciliação: faltam extratos</span>';}
+function cxConcAbre(){cxFlush();CX.v='conc';CX.cx=0;CX.plEd=null;CX.cc=null;CX.ccAb={};CX.ccOcup='';cxPinta();window.scrollTo(0,0);cxConcCarrega();}
+function cxConcPoe(r){if(!CX.d||r.dia!==CX.d.dia)return;CX.cc=r;if(r.res&&r.res.resumo)CX.d.conc={st:r.res.resumo.st,falta:(r.res.resumo.falta||{}).v||0};cxPinta();}
+function cxConcCarrega(){var dia=CX.d.dia;v9Api({acao:'cxConc',dia:dia},function(r){cxConcPoe(r);if(r.velho&&r.arqs.length&&CX.d&&CX.d.dia===dia)cxConcRodar(true);});}
+function cxConcRodar(quieto){var dia=CX.d.dia;CX.ccOcup='Conciliando…';cxPinta();v9Api({acao:'cxConciliar',dia:dia},function(r){CX.ccOcup='';cxConcPoe(r);if(!quieto)toast('Conciliado','ok');},function(){CX.ccOcup='';cxPinta();});}
+function cxConcPick(inp){var fs=[].slice.call(inp.files||[]);inp.value='';if(!fs.length)return;var dia=CX.d.dia,i=0,erros=[],bons=0;
+  (function prox(){
+    if(i>=fs.length){CX.ccOcup='';cxPinta();if(erros.length)toast('⚠️ '+erros.join(' · '),'err');else toast(bons>1?bons+' arquivos lidos e conciliados':'Arquivo lido e conciliado','ok');return;}
+    var f=fs[i++];CX.ccOcup='Lendo '+f.name+(fs.length>1?' ('+i+' de '+fs.length+')':'')+'…';cxPinta();
+    if(f.size>8000000){erros.push(f.name+': grande demais');prox();return;}
+    var rd=new FileReader();rd.onerror=function(){erros.push(f.name+': não consegui ler');prox();};
+    rd.onload=function(){api({acao:'cxConcAnexar',dia:dia,nome:f.name,b64:String(rd.result).split(',')[1]||'',quem:quem,token:token}).then(function(r){if(r&&r.ok){bons++;cxConcPoe(r);if(r.aviso)erros.push(r.aviso);}else erros.push(f.name+': '+((r&&r.erro)||'não deu certo'));prox();}).catch(function(){erros.push(f.name+': sem conexão');prox();});};
+    rd.readAsDataURL(f);
+  })();}
+function cxConcNota(inp){var k=inp.getAttribute('data-k'),t=inp.value.trim(),dia=CX.d.dia;if(!CX.cc||(CX.cc.notas[k]||'')===t)return;v9Api({acao:'cxConcNota',dia:dia,chave:k,texto:t},function(){if(CX.cc&&CX.cc.dia===dia)CX.cc.notas[k]=t;toast('Anotado','ok');});}
+function cxConcTog(f){CX.ccAb[f]=CX.ccAb[f]?0:1;cxPinta();}
+function cxConcIt(x,notas){
+  var a='',b='',cls=x.s,k=(x.fo||'')+':'+(x.id||'');
+  if(x.s==='falta'){a='Caixa 0'+x.cx+(x.n?' · venda '+esc(x.n):'');b='Está no Plenus e não aparece em nenhum extrato';}
+  else{a=esc(x.b||x.fo||'')+(x.h?' · '+x.h:'');var p=[];if(x.cx)p.push('Cx 0'+x.cx+(x.n?' · venda '+esc(x.n):''));if(x.id&&x.fo!=='SICOOB'&&x.fo!=='SICREDI')p.push('aut. '+esc(x.id));
+    if(x.s==='esp')p.push(x.p?'paga em '+x.p.substr(0,5):'sem data de pagamento');if(x.s==='sobra')p.push('entrou no banco e não veio do caixa');b=p.join(' · ');}
+  var h='<div class="ccIt '+cls+'"><span aria-hidden="true">'+CC_IC[x.s]+'</span><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><span class="v">'+cxM(x.v)+'</span>';
+  if(x.s==='sobra')h+='<input data-k="'+esc(k)+'" maxlength="200" aria-label="Anotação desta entrada" placeholder="O que é? (ex.: cliente pagou conta a prazo)" value="'+esc(notas[k]||'')+'" onchange="cxConcNota(this)">';
+  return h+'</div>';}
+function cxHtmlConc(){
+  var d=CX.d,c=CX.cc,h='<div class="ccPagina">';
+  h+='<div class="cxBox"><div class="cxDiaNav"><b>Conciliação · '+cxDS(d.dia)+'</b><button class="cxBt m sec" onclick="cxVoltar()">Voltar aos caixas</button></div>';
+  if(!c){h+='<span class="cxSub">Carregando…</span></div></div>';return h;}
+  var R=c.res?c.res.resumo:null;
+  if(!c.plenus)h+='<div class="cxAl">Ainda não há valores do Plenus para este dia. Dá para anexar os extratos, mas só há o que comparar depois que o Plenus entrar.</div>';
+  if(R){
+    h+='<div class="ccTot"><div class="f"><small>❌ Falta no banco</small><b>R$ '+cxM(R.falta.v)+'</b></div><div class="e"><small>⏳ Aguardando</small><b>R$ '+cxM(R.esp.v)+'</b></div><div class="s"><small>➕ Fora do caixa</small><b>R$ '+cxM(R.sobra.v)+'</b></div></div>';
+    if(R.esp.por&&R.esp.por.length)h+='<span class="cxSub">Aguardando pagamento: '+R.esp.por.map(function(e){return esc(e.b)+' R$ '+cxM(e.v)+(e.p?' em '+e.p.substr(0,5):' sem data');}).join(' · ')+'</span>';
+    if(R.semItens&&R.semItens.length)h+='<div class="cxAl">Sem a lista de vendas do Plenus em '+R.semItens.map(function(f){return CC_F.filter(function(x){return x[0]===f;})[0][1];}).join(', ')+': nessas formas a comparação é só pelo total, não venda por venda.</div>';
+    if(R.rep&&R.rep.q)h+='<span class="cxSub">Repasses da Bin que entraram no Sicoob neste dia: R$ '+cxM(R.rep.v)+' ('+R.rep.q+'). Não entram na conta do PIX.</span>';
+    if(c.res.em)h+='<span class="cxSub" style="font-size:11px">Conciliado em '+esc(c.res.em)+(c.res.por?' por '+esc(c.res.por):'')+'</span>';
+  }else h+='<span class="cxSub">Anexe os arquivos do dia para conciliar.</span>';
+  h+='</div>';
+  h+='<div class="cxBox"><h3>Arquivos do dia</h3><div>';
+  var tem={},n=0;c.arqs.forEach(function(a){tem[a.tipo]=a;});
+  CC_ESP.map(function(e){return e[0];}).concat(c.arqs.map(function(a){return a.tipo;}).filter(function(t){return !CC_ESP.some(function(e){return e[0]===t;});})).forEach(function(t){var a=tem[t],rot=a?a.rot:CC_ESP.filter(function(e){return e[0]===t;})[0][1];
+    h+='<div class="ccArq'+(n++?'':' p1')+'"><span><b>'+esc(rot)+'</b><small>'+(a?esc(a.nome)+' · '+a.n+(a.n===1?' lançamento':' lançamentos')+' do dia · '+esc(a.por)+' '+esc(String(a.em).substr(0,16)):'ainda não anexado')+'</small></span><span class="ccSelo '+(a?'ok':'cz')+'" style="flex:none">'+(a?'Anexado':'Falta')+'</span></div>';});
+  h+='</div>';
+  if(CX.ccOcup)h+='<div class="cxOk" role="status">'+esc(CX.ccOcup)+'</div>';
+  h+='<div class="cxG2"><label class="cxBt" style="display:flex;align-items:center;justify-content:center;cursor:pointer'+(CX.ccOcup?';opacity:.5;pointer-events:none':'')+'">Anexar arquivos<input type="file" multiple accept=".xlsx,.ofx,.OFX,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0" onchange="cxConcPick(this)"></label><button class="cxBt sec" onclick="cxConcRodar()"'+(CX.ccOcup||!c.arqs.length?' disabled':'')+'>Conciliar de novo</button></div>';
+  h+='<span class="cxSub" style="font-size:12px">Pode escolher vários de uma vez: cada um é reconhecido pelo conteúdo. Anexar de novo o mesmo tipo substitui o anterior.</span></div>';
+  if(c.res)c.res.formas.forEach(function(o){
+    var F=CC_F.filter(function(x){return x[0]===o.f;})[0],ab=CX.ccAb[o.f],selo;
+    if(o.st==='semarq')selo='<span class="ccSelo cz">Falta o extrato</span>';else if(o.st==='vazio')selo='<span class="ccSelo cz">Sem movimento</span>';
+    else if(o.st==='falta')selo='<span class="ccSelo falta">❌ Falta R$ '+cxM(o.falta.v)+'</span>';else if(o.st==='sobra')selo='<span class="ccSelo sobra">➕ Banco a mais R$ '+cxM(o.sobra.v)+'</span>';else selo='<span class="ccSelo ok">✅ Bateu</span>';
+    h+='<div class="ccForma"><button aria-expanded="'+(ab?'true':'false')+'" onclick="cxConcTog(\''+o.f+'\')"><span class="ccL1"><b>'+F[1]+'<small>'+F[2]+'</small></b>'+selo+'</span>';
+    if(o.st!=='vazio')h+='<span class="ccPar"><span><small>Plenus</small>'+o.pl.q+(o.pl.q===1?' venda':' vendas')+' · R$ '+cxM(o.pl.v)+'</span><span><small>'+(o.semItens?'Banco (tudo do extrato)':'Banco (achadas)')+'</small>'+(o.st==='semarq'?'—':o.bc.q+' · R$ '+cxM(o.bc.v))+'</span></span>';
+    var ch='';if(o.esp.q)ch+='<span class="ccSelo esp">⏳ '+o.esp.q+' aguardando · R$ '+cxM(o.esp.v)+'</span>';if(o.sobra.q&&!o.semItens)ch+='<span class="ccSelo sobra">➕ '+o.sobra.q+' fora do caixa · R$ '+cxM(o.sobra.v)+'</span>';
+    if(ch)h+='<span class="cxChips">'+ch+'</span>';
+    if(o.st==='semarq')h+='<span class="cxSub">Anexe: '+esc((CC_ESP.filter(function(e){return e[0]===o.arq;})[0]||['',o.arq])[1])+'</span>';
+    if(o.dica)h+='<span class="cxSub">'+esc(o.dica)+'</span>';
+    if(o.it&&o.it.length)h+='<span class="cxSub" style="font-size:12px;font-weight:700;color:#1E7B4A">'+(ab?'Fechar a lista':'Ver as '+o.it.length+(o.semItens?' entradas do extrato':' vendas'))+'</span>';
+    h+='</button>';
+    if(ab&&o.it){o.it.forEach(function(x){h+=cxConcIt(x,c.notas);});if(o.corte)h+='<div class="ccIt"><span></span><span><small>Lista resumida: as vendas que bateram não aparecem aqui.</small></span><span></span></div>';}
+    h+='</div>';});
+  return h+'</div>';}
+function cxDiaMv(n){cxFlush();if(CX.v==='conc')CX.v='ini';var dt=new Date(cxData(CX.d.dia).getTime()+n*86400000+3600000);CX.cx=0;CX.plEd=null;cxCarrega(cxBr(dt));}
 function cxOp(c,turno,k){var t=cxTs(c)[turno-1],n=CX.d.ops[k];if(CX_DUPLA[c]){var L=cxOpsDe(t.op),i=L.indexOf(n);if(i>=0)L.splice(i,1);else{if(L.length>=2){toast('No máximo 2 operadoras neste caixa','err');return;}L.push(n);}t.op=L.join(' + ');}else t.op=t.op===n?'':n;cxPinta();v9Api({acao:'cxSalvar',dia:CX.d.dia,cx:c,turno:turno,op:t.op},function(){},function(){cxCarrega(CX.d.dia);});}
 function cxTurnoAdd(c){v9Api({acao:'cxTurno',op:'ADD',dia:CX.d.dia,cx:c},function(){cxCarrega(CX.d.dia);});}
 function cxTurnoDel(c){cxFlush();v9Api({acao:'cxTurno',op:'DEL',dia:CX.d.dia,cx:c},function(){if(CX.cx===c)CX.turno=1;cxCarrega(CX.d.dia);});}
