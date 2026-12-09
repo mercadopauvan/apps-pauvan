@@ -721,6 +721,9 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 .cxPnT{overflow-x:auto}
 .cxPn{display:grid;gap:4px;font-size:12px;padding:8px 0;border-top:1px solid #EEF0ED;min-width:max-content}
 .cxPn.h{border-top:0;font-size:11px;font-weight:700;color:#4B5A50}
+.cxPn.rd{background:#FDE8E8;border-radius:6px;box-shadow:0 0 0 3px #FDE8E8}
+.cxRdT{display:block;font-size:9px;font-weight:700;color:#B42318;line-height:1}
+.cxChip.rd{background:#FDE8E8;color:#B42318}
 .cxPn.tt{border-top:2px solid #16201A;font-weight:700}
 .cxPn>*:not(:first-child){text-align:right}
 .cxPn .na{color:#8A948C;font-size:11px}
@@ -4543,7 +4546,7 @@ function cxHtmlIni(){
   var d=CX.d,h='',pls=[1,2,3,4].filter(function(c){return d.plenus[c];}),imp=pls.some(function(c){return d.plenus[c].origem==='PLENUS';});
   var ontem=cxBr(new Date(cxData(d.hoje).getTime()-86400000));
   h+='<div class="cxBox"><div class="cxDiaNav"><button class="cxAr" aria-label="Dia anterior" onclick="cxDiaMv(-1)">‹</button><b>Para fechar · '+cxDS(d.dia)+(d.dia===ontem?' <span class="cxSub" style="font-weight:400">(ontem)</span>':'')+'</b><button class="cxAr" aria-label="Próximo dia" onclick="cxDiaMv(1)"'+(d.dia===d.hoje?' disabled':'')+'>›</button></div>';
-  h+='<div class="cxChips"><span class="cxChip'+(pls.length?'':' pend')+'">'+(imp?'Plenus importado':pls.length?'Plenus digitado ('+pls.length+' de 4)':'Plenus pendente')+'</span><span class="cxChip cinza">Bin · fase 3</span><span class="cxChip pend">Extrato Sicoob pendente</span></div></div>';
+  h+='<div class="cxChips">'+(d.fer?'<span class="cxChip rd">Feriado · '+esc(d.fer)+'</span>':cxData(d.dia).getDay()===0?'<span class="cxChip rd">Domingo</span>':'')+'<span class="cxChip'+(pls.length?'':' pend')+'">'+(imp?'Plenus importado':pls.length?'Plenus digitado ('+pls.length+' de 4)':'Plenus pendente')+'</span><span class="cxChip cinza">Bin · fase 3</span><span class="cxChip pend">Extrato Sicoob pendente</span></div></div>';
   var usados={};[1,2,3,4].forEach(function(c){cxTs(c).forEach(function(t){if(t.op)usados[t.op]=c+'/'+t.turno;});});
   h+='<div class="cxBox"><h3>Quem trabalhou em cada caixa?</h3><div>';
   [1,2,3,4].forEach(function(c){var ts=cxTs(c);ts.forEach(function(t,i){
@@ -4693,11 +4696,11 @@ function cxHtmlPn(){
   var b4='<div class="cxBox"><h3>Formas de pagamento</h3><div class="cxBarF">'+FL.map(function(x){return tot>0&&f[x[0]]>0?'<span style="width:'+(f[x[0]]/tot*100)+'%;background:'+x[2]+'"></span>':'';}).join('')+'</div><div class="cxLeg">'+FL.map(function(x){return '<span><i style="background:'+x[2]+'"></i>'+x[1]+' '+(tot>0?(f[x[0]]/tot*100).toFixed(1).replace('.',','):'0')+'%</span>';}).join('')+'</div></div>';
   h+=pc?'<div class="cxPcP">'+b1+b2+b3+b4+'</div>':b1+b4;
   var cols=pc?'70px repeat(5,minmax(90px,1fr)) 12px repeat(5,minmax(90px,1fr))':'44px repeat(5,minmax(0,1fr))';
-  function row(cls,a){return '<div class="cxPn '+cls+'" style="grid-template-columns:'+cols+'">'+a.map(function(x){return '<span>'+x+'</span>';}).join('')+'</div>';}
+  function row(cls,a,tit){return '<div class="cxPn '+cls+'"'+(tit?' title="'+esc(tit)+'"':'')+' style="grid-template-columns:'+cols+'">'+a.map(function(x){return '<span>'+x+'</span>';}).join('')+'</div>';}
   var hd=['Dia','Cx 01','Cx 02','Cx 03','Cx 04','Total'];if(pc)hd=hd.concat(['','Dinheiro','TEF','PIX','POS','Prazo']);
-  h+='<div class="cxBox"><h3>Dia a dia</h3>'+(pc?'':'<span class="cxSub" style="font-size:11px">Valores sem os centavos, para caber na tela.</span>')+'<div class="cxPnT">'+row('h',hd);
+  h+='<div class="cxBox"><h3>Dia a dia</h3><span class="cxLeg"><span><i style="background:#FBD5D5"></i>domingo ou feriado · equipe reduzida</span></span>'+(pc?'':'<span class="cxSub" style="font-size:11px">Valores sem os centavos, para caber na tela.</span>')+'<div class="cxPnT">'+row('h',hd);
   if(!p.dias.length)h+='<span class="cxSub">Sem dados neste mês.</span>';
-  p.dias.forEach(function(d){var a=[d.dia.substr(0,2)==='00'?'mês':pc?cxDS(d.dia).replace(' ','&nbsp;'):cxDS(d.dia).substr(0,6).replace(' ','&nbsp;')].concat(d.cx.map(function(x,i){return d.nao[i]?'<span class="na">'+(pc?'não abriu':'fechado')+'</span>':x?cxK(x):'<span class="na">—</span>';}),['<b>'+cxK(d.total)+'</b>']);if(pc)a=a.concat(['',cxM(d.din),cxM(d.tef),cxM(d.pix),cxM(d.pos),cxM(d.prazo)]);h+=row('',a);});
+  p.dias.forEach(function(d){var a=[d.dia.substr(0,2)==='00'?'mês':pc?cxDS(d.dia).replace(' ','&nbsp;'):cxDS(d.dia).substr(0,6).replace(' ','&nbsp;')].concat(d.cx.map(function(x,i){return d.nao[i]?'<span class="na">'+(pc?'não abriu':'fechado')+'</span>':x?cxK(x):'<span class="na">—</span>';}),['<b>'+cxK(d.total)+'</b>']);if(pc)a=a.concat(['',cxM(d.din),cxM(d.tef),cxM(d.pix),cxM(d.pos),cxM(d.prazo)]);var fe=(p.fer||{})[d.dia]||'',dm=d.dia.substr(0,2)!=='00'&&cxData(d.dia).getDay()===0;if(fe||dm)a[0]+='<small class="cxRdT">'+(fe?'feriado':'domingo')+'</small>';h+=row(fe||dm?'rd':'',a,fe||(dm?'Domingo':''));});
   var tt=['Total'].concat(cxs.map(cxK),[cxK(tot)]);if(pc)tt=tt.concat(['',cxM(f.din),cxM(f.tef),cxM(f.pix),cxM(f.pos),cxM(f.prazo)]);
   h+=row('tt',tt)+'</div></div>';
   if(!pc)h+='<div class="cxBox"><h3>Total por caixa</h3>'+cxs.map(function(x,i){return '<div class="cxFechL"><span>Caixa 0'+(i+1)+'</span><b>R$ '+cxM(x)+'</b></div>';}).join('')+'</div>';
