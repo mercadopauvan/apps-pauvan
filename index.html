@@ -1214,7 +1214,10 @@ var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:
 function supaMod(a){a=String(a||'');for(var i=0;i<SUPA_MODS.length;i++)if(SUPA_MODS[i].re.test(a))return SUPA_MODS[i];return null;}
 function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
 function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
-function api(p){
+// v231: trava ocupada ou banco demorou na leitura = nada foi gravado -> tenta de novo sozinho (até 2 vezes) antes de mostrar o erro
+function api(p){return api231(p,0);}
+function api231(p,n){return api0(p).then(function(r){var e=r&&!r.ok?String(r.erro||''):'';if(n<2&&(/Tempo limite do bloqueio|Lock timeout/i.test(e)||(/app_pacote/.test(e)&&/statement timeout|57014/.test(e))))return new Promise(function(ok){setTimeout(ok,1500+n*2500);}).then(function(){return api231(p,n+1);});return r;});}
+function api0(p){
   var m=p&&supaMod(p.acao);
   if(!m||Date.now()<(supaOff[m.n]||0)||(window.google&&google.script&&google.script.run))return apiAS(p);
   var le=m.le.test(String(p.acao)),seguro=le||(p.acao==='etqPedir'&&!!p.id); /* etqPedir com id não duplica se for repetido */
