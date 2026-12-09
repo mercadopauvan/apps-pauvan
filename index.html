@@ -4520,6 +4520,8 @@ function cxBr(d){function z(x){return ('0'+x).slice(-2);}return z(d.getDate())+'
 function cxK(v){return CX.modo==='pc'?cxM(v):cxM(Math.round(v)).slice(0,-3);}
 function cxDS(br){return CX_DS[cxData(br).getDay()]+' '+String(br).substr(0,5);}
 function cxDif(v){if(v==null)return '<span class="cxCz">—</span>';v=cxR(v);return v===0?'<span class="cxPos">0,00</span>':'<span class="'+(v<0?'cxNeg':'cxPos')+'">'+(v>0?'+':'')+cxM(v)+'</span>';}
+function cxOpsDe(op){return String(op||'').split(' + ').map(function(x){return x.trim();}).filter(Boolean);}
+var CX_DUPLA={4:1}; /* caixas em que duas pessoas trabalham juntas no mesmo turno */
 function cxTs(cx){return (CX.d.fech[cx]||[{turno:1,status:'ABERTO',op:''}]);}
 function cxT(){var a=cxTs(CX.cx);return a[CX.turno-1]||a[0];}
 function cxPl(cx){return CX.d.plenus[cx]||null;}
@@ -4551,15 +4553,15 @@ function cxHtmlIni(){
   var ontem=cxBr(new Date(cxData(d.hoje).getTime()-86400000));
   h+='<div class="cxBox"><div class="cxDiaNav"><button class="cxAr" aria-label="Dia anterior" onclick="cxDiaMv(-1)">‹</button><b>Para fechar · '+cxDS(d.dia)+(d.dia===ontem?' <span class="cxSub" style="font-weight:400">(ontem)</span>':'')+'</b><button class="cxAr" aria-label="Próximo dia" onclick="cxDiaMv(1)"'+(d.dia===d.hoje?' disabled':'')+'>›</button></div>';
   h+='<div class="cxChips">'+(d.fer?'<span class="cxChip rd">Feriado · '+esc(d.fer)+'</span>':cxData(d.dia).getDay()===0?'<span class="cxChip rd">Domingo</span>':'')+'<span class="cxChip'+(pls.length?'':' pend')+'">'+(imp?'Plenus importado':pls.length?'Plenus digitado ('+pls.length+' de 4)':'Plenus pendente')+'</span><span class="cxChip cinza">Bin · fase 3</span><span class="cxChip pend">Extrato Sicoob pendente</span></div></div>';
-  var usados={};[1,2,3,4].forEach(function(c){cxTs(c).forEach(function(t){if(t.op)usados[t.op]=c+'/'+t.turno;});});
+  var usados={};[1,2,3,4].forEach(function(c){cxTs(c).forEach(function(t){cxOpsDe(t.op).forEach(function(n){usados[n]=c+'/'+t.turno;});});});
   h+='<div class="cxBox"><h3>Quem trabalhou em cada caixa?</h3><div>';
   [1,2,3,4].forEach(function(c){var ts=cxTs(c);ts.forEach(function(t,i){
     h+='<div class="cxOpL"><strong>'+(i?'':'Cx 0'+c)+'</strong>';
     if(ts.length>1)h+='<span class="cxSub" style="font-size:11px">'+(i+1)+'º turno</span>';
     if(t.status==='NAO_ABRIU')h+='<span class="cxCz">Não abriu</span>';
     else if(t.status==='FECHADO')h+='<span class="cxOpc on">✓ '+esc(t.op||'sem operadora')+'</span><span class="cxSub" style="font-size:11px">fechado</span>';
-    else{var algum=false;d.ops.forEach(function(n,k){var meu=t.op===n;if(!meu&&usados[n])return;algum=true;h+='<button class="cxOpc'+(meu?' on':'')+'" onclick="cxOp('+c+','+t.turno+','+k+')">'+(meu?'✓ ':'')+esc(n)+'</button>';});
-      if(!t.op)h+='<span class="cxSemOp">'+(algum?'sem operadora':'sem operadora (todas já escolhidas)')+'</span>';
+    else{var algum=false;var meus=cxOpsDe(t.op);d.ops.forEach(function(n,k){var meu=meus.indexOf(n)>=0;if(!meu&&usados[n])return;algum=true;h+='<button class="cxOpc'+(meu?' on':'')+'" onclick="cxOp('+c+','+t.turno+','+k+')">'+(meu?'✓ ':'')+esc(n)+'</button>';});
+      if(!t.op)h+='<span class="cxSemOp">'+(algum?'sem operadora':'sem operadora (todas já escolhidas)')+'</span>';else if(CX_DUPLA[c]&&meus.length<2)h+='<span class="cxSub" style="font-size:11px">pode marcar mais uma</span>';
       if(ts.length===1)h+='<button class="cxLink" onclick="cxTurnoAdd('+c+')">+ troca de operadora</button>';else if(i===1)h+='<button class="cxLink lar" onclick="cxTurnoDel('+c+')">tirar 2º turno</button>';}
     h+='</div>';});});
   h+='</div>';
@@ -4582,7 +4584,7 @@ function cxHtmlIni(){
   h+='</div>';return h;
 }
 function cxDiaMv(n){cxFlush();var dt=new Date(cxData(CX.d.dia).getTime()+n*86400000+3600000);CX.cx=0;CX.plEd=null;cxCarrega(cxBr(dt));}
-function cxOp(c,turno,k){var t=cxTs(c)[turno-1],n=CX.d.ops[k];t.op=t.op===n?'':n;cxPinta();v9Api({acao:'cxSalvar',dia:CX.d.dia,cx:c,turno:turno,op:t.op},function(){},function(){cxCarrega(CX.d.dia);});}
+function cxOp(c,turno,k){var t=cxTs(c)[turno-1],n=CX.d.ops[k];if(CX_DUPLA[c]){var L=cxOpsDe(t.op),i=L.indexOf(n);if(i>=0)L.splice(i,1);else{if(L.length>=2){toast('No máximo 2 operadoras neste caixa','err');return;}L.push(n);}t.op=L.join(' + ');}else t.op=t.op===n?'':n;cxPinta();v9Api({acao:'cxSalvar',dia:CX.d.dia,cx:c,turno:turno,op:t.op},function(){},function(){cxCarrega(CX.d.dia);});}
 function cxTurnoAdd(c){v9Api({acao:'cxTurno',op:'ADD',dia:CX.d.dia,cx:c},function(){cxCarrega(CX.d.dia);});}
 function cxTurnoDel(c){cxFlush();v9Api({acao:'cxTurno',op:'DEL',dia:CX.d.dia,cx:c},function(){if(CX.cx===c)CX.turno=1;cxCarrega(CX.d.dia);});}
 function cxOpsAdd(){var n=$('cxOpNovo').value.trim();if(!n){toast('Digite o nome','err');return;}v9Api({acao:'cxOpsMudar',op:'ADD',nome:n},function(r){CX.d.ops=r.ops;cxPinta();});}
