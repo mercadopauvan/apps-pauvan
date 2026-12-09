@@ -1213,7 +1213,11 @@ var SUPA_FN='https://femgccunajvbadimfrmo.supabase.co/functions/v1/app',supaOff=
 /* v191: por módulo. re = ações que vão direto; le = as que só leem (essas caem no Apps Script também quando a função não responde) */
 var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:/^etq(Info|Pedir|Meus|Cancelar|Fila|Acao)$/,le:/^etq(Info|Meus|Fila)$/},
   /* v216: conferência de nota direto no banco (o que precisa do Google volta sozinho para o Apps Script, só naquela chamada) */
-  {n:'CNF',re:/^(conferencias|confItens|salvarConfItem|concluirConf|salvarTroca|excluirTroca|extraAdd|extraDel|avisoMarcar|buscar|buscarNome|consultaPreco)$/,le:/^(conferencias|confItens|buscar|buscarNome|consultaPreco)$/}];
+  {n:'CNF',re:/^(conferencias|confItens|salvarConfItem|concluirConf|salvarTroca|excluirTroca|extraAdd|extraDel|avisoMarcar|buscar|buscarNome|consultaPreco)$/,le:/^(conferencias|confItens|buscar|buscarNome|consultaPreco)$/},
+  /* v233: 💵 fechamento de caixa direto no banco. re = tudo o que vai direto; le = as que só leem (se o banco não responder, caem no Apps Script).
+     Gravam (nunca repetidas às cegas): cxSalvar (operadora, papel, recontagem, conferidos, motivo), cxTurno, cxFechar, cxReabrir, cxNaoAbriu, cxPlenusSalvar, cxOpsMudar.
+     Ficam no Apps Script, porque precisam do Google: cxFoto (Drive) e cxLerPdv (Gemini). */
+  {n:'CX',re:/^cx(Dia|Painel|Ano|Salvar|Turno|Fechar|Reabrir|NaoAbriu|PlenusSalvar|OpsMudar)$/,le:/^cx(Dia|Painel|Ano)$/}];
 function supaMod(a){a=String(a||'');for(var i=0;i<SUPA_MODS.length;i++)if(SUPA_MODS[i].re.test(a))return SUPA_MODS[i];return null;}
 function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
 function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
@@ -4523,7 +4527,7 @@ function cxVenda(j){var t=0;if(j)CX_F.forEach(function(f){t+=Number(j[f[0]])||0;
 function cxVals(cx,turno){var pl=cxPl(cx),ts=cxTs(cx);if(!pl)return null;if(ts.length<2)return pl;var d=ts[0].pdv;if(!d)return null;if(turno===1)return d;var o={};CX_F.map(function(f){return f[0];}).concat(['supr','sang']).forEach(function(k){o[k]=cxR((Number(pl[k])||0)-(Number(d[k])||0));});return o;}
 function cxEsp(cx,turno){var pl=cxPl(cx),ts=cxTs(cx);if(!pl)return null;if(ts.length<2)return cxR(pl.saldoDin);var d=ts[0].pdv;if(!d)return null;var s1=cxR((Number(d.din)||0)+(Number(d.supr)||0)-(Number(d.sang)||0));return turno===1?s1:cxR(pl.saldoDin-s1);}
 function cxRec(t){var s=0,c=t.ced||{};Object.keys(c).forEach(function(k){s+=Number(k)*(Number(c[k])||0);});return cxR(s);}
-function irCX(){pararCamera();mostrar('tCX');try{CX.modo=localStorage.getItem('cx_modo')||(window.innerWidth>=1000?'pc':'cel');}catch(e){CX.modo=window.innerWidth>=1000?'pc':'cel';}CX.v='ini';CX.cx=0;CX.plEd=null;cxPinta();cxCarrega('');}
+function irCX(){pararCamera();mostrar('tCX');try{CX.modo=localStorage.getItem('cx_modo')||(window.innerWidth>=1000?'pc':'cel');}catch(e){CX.modo=window.innerWidth>=1000?'pc':'cel';}CX.v='ini';CX.cx=0;CX.plEd=null;cxPinta();try{supaAquece(['cxDia','cxPainel']);}catch(e){}cxCarrega('');}
 function cxModo(m){CX.modo=m;try{localStorage.setItem('cx_modo',m);}catch(e){}if(m==='pc'&&(CX.v==='cont'||CX.v==='conf'))CX.v='ini';cxPinta();}
 function cxCarrega(dia,depois){v9Api({acao:'cxDia',dia:dia||''},function(r){CX.d=r;if(CX.cx&&!cxTs(CX.cx)[CX.turno-1])CX.turno=1;cxPinta();if(depois)depois();});}
 function cxIr(v){cxFlush();CX.v=v;CX.plEd=null;if(v==='pnl'&&!CX.pn)cxPnCarrega('');if(v==='ano'&&!CX.an)cxAnCarrega();cxPinta();window.scrollTo(0,0);}
