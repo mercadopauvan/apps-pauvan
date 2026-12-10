@@ -4616,6 +4616,23 @@ function cxHtmlIni(){
 var CC_F=[['pix','PIX chave','Sicoob'],['tefP','PIX QR Code','Sicredi'],['tefC','TEF crédito','Bin'],['tefD','TEF débito','Bin e vales'],['pos','Maquininha (POS)','Bin e vales']];
 var CC_ESP=[['BIN','Bin · relatório detalhado de vendas (xlsx)'],['SICOOB','Sicoob · extrato (OFX)'],['SICREDI','Sicredi · extrato (OFX)'],['ALELO','Alelo · vendas (xlsx)']];
 var CC_IC={ok:'✅',esp:'⏳',falta:'❌',sobra:'➕',banco:'·'};
+function cxConcCx(f,val){ // v237: o que a conciliação com o banco diz desta forma NESTE caixa (antes era texto fixo "aguardando" / "fase 3")
+  var z={h:'<span class="cxSub">—</span>',d:cxDif(null)},dia=CX.d&&CX.d.dia,cc=CX.cc&&CX.cc.dia===dia?CX.cc:null,ab=' onclick="cxConcAbre()" style="cursor:pointer"';
+  if(!(val>0))return z;
+  if(!cc){if(CX.ccLd!==dia){CX.ccLd=dia;v9Api({acao:'cxConc',dia:dia},function(r){cxConcPoe(r);},function(){if(CX.d&&CX.d.dia===dia&&!CX.cc){CX.cc={dia:dia,velho:true};cxPinta();}});}return {h:'<span class="cxSub">vendo…</span>',d:cxDif(null)};}
+  var F=null;((cc.res||{}).formas||[]).forEach(function(o){if(o.f===f)F=o;});
+  if(!F||cc.velho)return {h:'<span class="cxChip cinza"'+ab+'>conciliar</span>',d:cxDif(null)};
+  if(F.st==='semarq')return {h:'<span class="cxChip pend"'+ab+'>sem extrato</span>',d:cxDif(null)};
+  var meus=(F.it||[]).filter(function(x){return Number(x.cx)===Number(CX.cx);});
+  if(!meus.length){ // sem a lista de vendas do Plenus não dá para separar por caixa: mostra o resultado do dia
+    if(F.falta&&F.falta.v>0)return {h:'<span class="cxChip rd"'+ab+'>dia: falta '+cxM(F.falta.v)+'</span>',d:cxDif(null)};
+    return {h:'<span class="cxChip"'+ab+'>✅ dia bateu</span>',d:cxDif(null)};
+  }
+  var fa=0,nf=0,es=0,ne=0;meus.forEach(function(x){if(x.s==='falta'){fa+=x.v;nf++;}else if(x.s==='esp'){es+=x.v;ne++;}});
+  if(nf)return {h:'<span class="cxChip rd"'+ab+'>❌ falta '+nf+(nf===1?' venda':' vendas')+'</span>',d:cxDif(-cxR(fa))};
+  if(ne)return {h:'<span'+ab+'><span class="cxChip">✅ bateu</span><small style="display:block;margin-top:4px;color:#8A3B0B;white-space:nowrap">⏳ '+ne+(ne===1?' vale':' vales')+'</small></span>',d:cxDif(0)};
+  return {h:'<span class="cxChip"'+ab+'>✅ bateu</span>',d:cxDif(0)};
+}
 function cxConcChip(c){if(!c||!c.st)return '<span class="cxChip cinza">Conciliação pendente</span>';if(c.st==='ok')return '<span class="cxChip">Conciliado ✅</span>';if(c.st==='falta')return '<span class="cxChip pend">Conciliação: falta R$ '+cxM(c.falta)+'</span>';return '<span class="cxChip pend">Conciliação: faltam extratos</span>';}
 function cxConcAbre(){cxFlush();CX.v='conc';CX.cx=0;CX.plEd=null;CX.cc=null;CX.ccAb={};CX.ccOcup='';cxPinta();window.scrollTo(0,0);cxConcCarrega();}
 function cxConcPoe(r){if(!CX.d||r.dia!==CX.d.dia)return;CX.cc=r;if(r.res&&r.res.resumo)CX.d.conc={st:r.res.resumo.st,falta:(r.res.resumo.falta||{}).v||0};cxPinta();}
@@ -4766,10 +4783,11 @@ function cxHtmlConf(){
   h+='<div class="cxBox"><h3>Conferência'+(um?'':' · '+CX.turno+'º turno')+'</h3><div><div class="cxTb h"><span>FORMA</span><span>PLENUS</span><span>CONFERIDO</span><span>DIF.</span></div>';
   h+='<div class="cxTb"><span>Dinheiro'+qt('din')+'<small>× envelope</small></span><span>'+cxM(esp)+'</span><span>'+(t.contou?cxM(rec):'<span class="cxSub">recontar</span>')+'</span><span>'+cxDif(dif)+'</span></div>';
   h+=lin('Cartão POS','pos',inp('pos'),difc('pos'),'× comprovantes');
-  h+=lin('TEF crédito','tefC','<span class="cxSub">= Plenus</span>',cxDif(null),'Bin · fase 3');
-  h+=lin('TEF débito','tefD','<span class="cxSub">= Plenus</span>',cxDif(null),'Bin · fase 3');
-  h+=lin('TEF PIX (QR Code)','tefP','<span class="cxSub">= Plenus</span>',cxDif(null),'Bin · fase 3');
-  h+=lin('PIX chave','pix','<span class="cxChip pend">aguardando</span>',cxDif(null),'× extrato Sicoob');
+  var c1=cxConcCx('tefC',v.tefC),c2=cxConcCx('tefD',v.tefD),c3=cxConcCx('tefP',v.tefP),c4=cxConcCx('pix',v.pix); // v237: resultado da conciliação com o banco, por caixa
+  h+=lin('TEF crédito','tefC',c1.h,c1.d,'× Bin');
+  h+=lin('TEF débito','tefD',c2.h,c2.d,'× Bin e vales');
+  h+=lin('TEF PIX (QR Code)','tefP',c3.h,c3.d,'× extrato Sicredi');
+  h+=lin('PIX chave','pix',c4.h,c4.d,'× extrato Sicoob');
   h+=lin('Vale / Devoluções','vale',inp('vale'),difc('vale'),'× vales');
   h+=lin('Prazo','prazo','<span class="cxSub">lista abaixo</span>',cxDif(null),'');
   h+='</div>';
