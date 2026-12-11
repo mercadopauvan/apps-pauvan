@@ -1,0 +1,1 @@
+[["(String(l[3]) === 'PERDA PADARIA' || String(l[3]) === 'ENTRADA ACOUGUE'))) continue;", "(String(l[3]) === 'PERDA PADARIA' || String(l[3]) === 'ENTRADA ACOUGUE' || String(l[3]) === 'PRODUCAO ACOUGUE'))) continue; // v241: produção de linguiça caseira do açougue também", 1]]
