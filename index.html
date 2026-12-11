@@ -1186,7 +1186,7 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 <section class="tela" id="tCE">
   <div class="faixa cta"><span id="faixaCE"></span><button onclick="irTipo()">VOLTAR</button></div>
   <div class="contTop"><span>Conte área de venda + estoque</span><span id="ceProg"></span></div>
-  <p class="dica" style="text-align:left;margin:0 0 10px">Conte em <b>unidades</b>. Caixa ou fardo fechado: informe quantas caixas e quantas vêm em cada uma.</p>
+  <p class="dica" style="text-align:left;margin:0 0 10px">Conte em <b>unidades</b>; produto por quilo, informe em <b>KG</b>. Caixa ou fardo fechado: informe quantas caixas e quanto vem em cada uma.</p>
   <input type="file" id="fotoCE" accept="image/*" capture="environment" style="display:none">
   <div id="ceLista"></div>
 </section>
@@ -3953,10 +3953,11 @@ function efRender(){
 var ceC=null,ceAb={},ceConf={};
 function irCE(){pararCamera();$('faixaCE').innerHTML='<svg class="nhIc" style="width:20px;height:20px;vertical-align:-4px;margin-right:6px"><use href="#ic-cont123"/></svg>CONTAGEM · '+esc(quem);mostrar('tCE');ceRender();ceCarregar();}
 function ceCarregar(){v9Api({acao:'ctaMinhas'},function(r){ceC=r;ceRender();});}
+function ceKg(it){return /(^|\s)KG\s*$/i.test(String(it.desc||''));}
 function ceCampo(it,k,tit){
-  var s=ceAb[it.id]=ceAb[it.id]||{};var o=s[k]=s[k]||{un:'',cx:'',por:''};
-  return '<div class="ceF" data-k="'+k+'"><div class="v9Lbl">'+tit+'</div><div class="ceL"><input class="u" type="text" inputmode="decimal" placeholder="unidades soltas" value="'+esc(o.un)+'"></div>'
-    +'<div class="ceCx"><input class="cx" type="text" inputmode="numeric" placeholder="caixas/fardos" value="'+esc(o.cx)+'"><span>×</span><input class="por" type="text" inputmode="numeric" placeholder="un. por caixa" value="'+esc(o.por)+'"></div><div class="ceSub"></div></div>';
+  var s=ceAb[it.id]=ceAb[it.id]||{};var o=s[k]=s[k]||{un:'',cx:'',por:''};var kg=ceKg(it);
+  return '<div class="ceF" data-k="'+k+'"><div class="v9Lbl">'+tit+'</div><div class="ceL"><input class="u" type="text" inputmode="decimal" placeholder="'+(kg?'quilos (ex.: 3,450)':'unidades soltas')+'" value="'+esc(o.un)+'"></div>'
+    +'<div class="ceCx"><input class="cx" type="text" inputmode="numeric" placeholder="'+(kg?'caixas fechadas':'caixas/fardos')+'" value="'+esc(o.cx)+'"><span>×</span><input class="por" type="text" inputmode="'+(kg?'decimal':'numeric')+'" placeholder="'+(kg?'KG por caixa':'un. por caixa')+'" value="'+esc(o.por)+'"></div><div class="ceSub"></div></div>';
 }
 function ceSoma(o){var n=function(x){x=String(x||'').replace(',','.');return x===''?0:Number(x);};var u=n(o.un),c=n(o.cx),p=n(o.por);if(isNaN(u)||isNaN(c)||isNaN(p))return NaN;return u+c*p;}
 function ceVazio(o){return !String(o.un||'').trim()&&!String(o.cx||'').trim();}
@@ -3967,12 +3968,12 @@ function ceRender(){
   if(!ceC.pend.length)box.innerHTML='<p class="dica" style="font-size:16px;margin-top:16px">Nenhuma contagem pedida para você. 👍</p>';
   ceC.pend.forEach(function(it){
     var d=document.createElement('div');d.className='v9Box';
-    d.innerHTML='<div class="v9D">'+esc(it.desc)+'</div><div class="v9M">SKU '+esc(it.sku)+(it.local?' · 📍 '+esc(it.local):'')+' · pedido '+esc(String(it.pedEm).slice(0,5))+'</div>'+(it.recont?'<span class="v9Tag am">🔁 RECONTAGEM</span>':'')+(it.motivo&&!it.recont?'<div class="v9M">Motivo: '+esc(it.motivo)+'</div>':'')
+    d.innerHTML='<div class="v9D">'+esc(it.desc)+'</div><div class="v9M">SKU '+esc(it.sku)+(it.local?' · 📍 '+esc(it.local):'')+' · pedido '+esc(String(it.pedEm).slice(0,5))+'</div>'+(ceKg(it)?'<div class="v9M" style="color:#166534;font-weight:700">⚖️ Produto por quilo: pese e informe em KG</div>':'')+(it.recont?'<span class="v9Tag am">🔁 RECONTAGEM</span>':'')+(it.motivo&&!it.recont?'<div class="v9M">Motivo: '+esc(it.motivo)+'</div>':'')
       +'<button type="button" class="v9Link ceBip">📷 bipar para conferir o produto</button><div class="ceOk"></div>'
       +ceCampo(it,'area','ÁREA DE VENDA (gôndola)')+ceCampo(it,'est','ESTOQUE (depósito)')
       +'<div class="ceTot">TOTAL: <b>—</b></div><button class="btn ok ceEnv">ENVIAR CONTAGEM</button>';
     var tot=d.querySelector('.ceTot b');
-    function atual(){var s=ceAb[it.id],a=ceSoma(s.area),e=ceSoma(s.est);d.querySelectorAll('.ceF').forEach(function(f){var o=s[f.dataset.k],v=ceSoma(o);f.querySelector('.ceSub').textContent=String(o.cx||'').trim()&&!isNaN(v)?'= '+v+' unidades':'';});tot.textContent=isNaN(a)||isNaN(e)||(ceVazio(s.area)&&ceVazio(s.est))?'—':String(Math.round((a+e)*1000)/1000).replace('.',',')+' unidades';}
+    function atual(){var s=ceAb[it.id],a=ceSoma(s.area),e=ceSoma(s.est);d.querySelectorAll('.ceF').forEach(function(f){var o=s[f.dataset.k],v=ceSoma(o);f.querySelector('.ceSub').textContent=String(o.cx||'').trim()&&!isNaN(v)?'= '+String(Math.round(v*1000)/1000).replace('.',',')+(ceKg(it)?' KG':' unidades'):'';});tot.textContent=isNaN(a)||isNaN(e)||(ceVazio(s.area)&&ceVazio(s.est))?'—':String(Math.round((a+e)*1000)/1000).replace('.',',')+(ceKg(it)?' KG':' unidades');}
     d.querySelectorAll('.ceF').forEach(function(f){var o=ceAb[it.id][f.dataset.k];['u','cx','por'].forEach(function(c){var i=f.querySelector('.'+c);i.oninput=function(){o[c==='u'?'un':c]=i.value;atual();};});});
     if(ceConf[it.id])d.querySelector('.ceOk').innerHTML=ceConf[it.id];
     d.querySelector('.ceBip').onclick=function(){ceBipando=it;escanear('fotoCE');};
@@ -3985,7 +3986,7 @@ function ceRender(){
     box.appendChild(d);atual();
   });
   var en=ceC.enviados||[];
-  if(en.length){var h=document.createElement('div');h.className='v9Sub';h.textContent='ENVIADOS HOJE';box.appendChild(h);var ul=document.createElement('ul');ul.className='v9L';en.forEach(function(x){var li=document.createElement('li');li.innerHTML='<div class="v9D">✅ '+esc(x.desc)+'</div><div class="v9M">'+esc(x.total)+' un · '+esc(x.em)+' · Enviado!</div>';ul.appendChild(li);});box.appendChild(ul);}
+  if(en.length){var h=document.createElement('div');h.className='v9Sub';h.textContent='ENVIADOS HOJE';box.appendChild(h);var ul=document.createElement('ul');ul.className='v9L';en.forEach(function(x){var li=document.createElement('li');li.innerHTML='<div class="v9D">✅ '+esc(x.desc)+'</div><div class="v9M">'+esc(x.total)+(ceKg(x)?' KG':' un')+' · '+esc(x.em)+' · Enviado!</div>';ul.appendChild(li);});box.appendChild(ul);}
 }
 var ceBipando=null;
 SCAN_CB.fotoCE=function(cod){vibra();var it=ceBipando;if(!it)return;v9Api({acao:'v9Prod',codigo:cod},function(r){ceConf[it.id]=r.sku===String(it.sku)?'<div class="v9Tag ok">✅ É esse produto</div>':'<div class="v9Tag er">⚠️ Bipou outro produto: '+esc(r.desc)+'</div>';ceRender();});};
