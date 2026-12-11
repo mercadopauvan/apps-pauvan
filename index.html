@@ -4641,6 +4641,7 @@ function cxConcCx(f,val){ // v237: o que a conciliação com o banco diz desta f
   if(ne)return {h:'<span'+ab+'><span class="cxChip">✅ bateu</span><small style="display:block;margin-top:4px;color:#8A3B0B;white-space:nowrap">⏳ '+ne+(ne===1?' vale':' vales')+'</small></span>',d:cxDif(0)};
   return {h:'<span class="cxChip"'+ab+'>✅ bateu</span>',d:cxDif(0)};
 }
+function cxBand(b){return /^redecompras$/i.test(String(b||'').trim())?'Le Card':b;}
 function cxConcChip(c){if(!c||!c.st)return '<span class="cxChip cinza">Conciliação pendente</span>';if(c.st==='ok')return '<span class="cxChip">Conciliado ✅</span>';if(c.st==='falta')return '<span class="cxChip pend">Conciliação: falta R$ '+cxM(c.falta)+'</span>';return '<span class="cxChip pend">Conciliação: faltam extratos</span>';}
 function cxConcAbre(){cxFlush();CX.v='conc';CX.cx=0;CX.plEd=null;CX.cc=null;CX.ccAb={};CX.ccOcup='';cxPinta();window.scrollTo(0,0);cxConcCarrega();}
 function cxConcPoe(r){if(!CX.d||r.dia!==CX.d.dia)return;CX.cc=r;if(r.res&&r.res.resumo)CX.d.conc={st:r.res.resumo.st,falta:(r.res.resumo.falta||{}).v||0};cxPinta();}
@@ -4663,7 +4664,7 @@ function cxConcTog(f){CX.ccAb[f]=CX.ccAb[f]?0:1;cxPinta();}
 function cxConcIt(x,notas){
   var a='',b='',cls=x.s,k=(x.fo||'')+':'+(x.id||'');
   if(x.s==='falta'){a='Caixa 0'+x.cx+(x.n?' · venda '+esc(x.n):'');b='Está no Plenus e não aparece em nenhum extrato';}
-  else{a=esc(x.b||x.fo||'')+(x.h?' · '+x.h:'');var p=[];if(x.cx)p.push('Cx 0'+x.cx+(x.n?' · venda '+esc(x.n):''));if(x.id&&x.fo!=='SICOOB'&&x.fo!=='SICREDI')p.push('aut. '+esc(x.id));
+  else{a=esc(cxBand(x.b||x.fo||''))+(x.h?' · '+x.h:'');var p=[];if(x.cx)p.push('Cx 0'+x.cx+(x.n?' · venda '+esc(x.n):''));if(x.id&&x.fo!=='SICOOB'&&x.fo!=='SICREDI')p.push('aut. '+esc(x.id));
     if(x.s==='esp')p.push(x.p?'paga em '+x.p.substr(0,5):'sem data de pagamento');if(x.s==='sobra')p.push('entrou no banco e não veio do caixa');b=p.join(' · ');}
   var h='<div class="ccIt '+cls+'"><span aria-hidden="true">'+CC_IC[x.s]+'</span><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><span class="v">'+cxM(x.v)+'</span>';
   if(x.s==='sobra')h+='<input data-k="'+esc(k)+'" maxlength="200" aria-label="Anotação desta entrada" placeholder="O que é? (ex.: cliente pagou conta a prazo)" value="'+esc(notas[k]||'')+'" onchange="cxConcNota(this)">';
@@ -4676,7 +4677,7 @@ function cxHtmlConc(){
   if(!c.plenus)h+='<div class="cxAl">Ainda não há valores do Plenus para este dia. Dá para anexar os extratos, mas só há o que comparar depois que o Plenus entrar.</div>';
   if(R){
     h+='<div class="ccTot"><div class="f"><small>❌ Falta no banco</small><b>R$ '+cxM(R.falta.v)+'</b></div><div class="e"><small>⏳ Aguardando</small><b>R$ '+cxM(R.esp.v)+'</b></div><div class="s"><small>➕ Fora do caixa</small><b>R$ '+cxM(R.sobra.v)+'</b></div></div>';
-    if(R.esp.por&&R.esp.por.length)h+='<span class="cxSub">Aguardando pagamento: '+R.esp.por.map(function(e){return esc(e.b)+' R$ '+cxM(e.v)+(e.p?' em '+e.p.substr(0,5):' sem data');}).join(' · ')+'</span>';
+    if(R.esp.por&&R.esp.por.length)h+='<span class="cxSub">Aguardando pagamento: '+R.esp.por.map(function(e){return esc(cxBand(e.b))+' R$ '+cxM(e.v)+(e.p?' em '+e.p.substr(0,5):' sem data');}).join(' · ')+'</span>';
     if(R.semItens&&R.semItens.length)h+='<div class="cxAl">Sem a lista de vendas do Plenus em '+R.semItens.map(function(f){return CC_F.filter(function(x){return x[0]===f;})[0][1];}).join(', ')+': nessas formas a comparação é só pelo total, não venda por venda.</div>';
     if(R.rep&&R.rep.q)h+='<span class="cxSub">Repasses da Bin que entraram no Sicoob neste dia: R$ '+cxM(R.rep.v)+' ('+R.rep.q+'). Não entram na conta do PIX.</span>';
     if(c.res.em)h+='<span class="cxSub" style="font-size:11px">Conciliado em '+esc(c.res.em)+(c.res.por?' por '+esc(c.res.por):'')+'</span>';
