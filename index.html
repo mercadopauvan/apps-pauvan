@@ -396,7 +396,7 @@ ul.cv li.vdOn{border-color:#7c3aed}
 #cardPerda .pdLcd{background:#b8c9a3;border:3px solid #2b2b2b;border-radius:10px;padding:6px 14px 4px;margin:0 0 10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}#cardPerda .pdLcd small{display:block;font:700 13px system-ui;color:#2b3a22;letter-spacing:.5px}#cardPerda .pdDig{display:flex;justify-content:flex-end;align-items:flex-end;gap:6px;padding:4px 0}
 #cardPerda .pdRl{display:flex;justify-content:center;align-items:center;gap:6px;margin:0 0 4px}#cardPerda .pdC{width:58px;height:150px;overflow-y:scroll;scroll-snap-type:y mandatory;border-radius:12px;background:#f1f5f9;border:2px solid #cbd5e1;position:relative;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#cardPerda .pdC::-webkit-scrollbar{display:none}
 #cardPerda .pdC div{height:50px;line-height:50px;text-align:center;font:800 30px system-ui;color:#94a3b8;scroll-snap-align:center}#cardPerda .pdC div.on{color:#0f172a;font-size:36px}#cardPerda .pdC div.pd0{scroll-snap-align:none}#cardPerda .pdW{position:relative}#cardPerda .pdW:after{content:'';position:absolute;left:2px;right:2px;top:50px;height:50px;border-top:3px solid #16a34a;border-bottom:3px solid #16a34a;background:rgba(22,163,74,.08);pointer-events:none;border-radius:2px}
-#cardPerda .pdV{font:900 44px system-ui;color:#0f172a;margin:0 2px}#cardPerda .pdLb{display:flex;justify-content:center;gap:6px;font:700 11px system-ui;color:#64748b;margin-bottom:6px}#cardPerda .pdLb span{width:62px;text-align:center}#cardPerda .pdLb i{width:22px}#cardPerda .pdTx{text-align:center;font:700 15px system-ui;color:#166534;margin-bottom:10px}#cardPerda .pdTx.z{color:#64748b}
+#cardPerda.dez .pdC{width:50px}#cardPerda.dez .pdLb span{width:54px}#cardPerda.dez .pdRl{gap:5px}#cardPerda.dez .pdLb{gap:5px}#cardPerda .pdV{font:900 44px system-ui;color:#0f172a;margin:0 2px}#cardPerda .pdLb{display:flex;justify-content:center;gap:6px;font:700 11px system-ui;color:#64748b;margin-bottom:6px}#cardPerda .pdLb span{width:62px;text-align:center}#cardPerda .pdLb i{width:22px}#cardPerda .pdTx{text-align:center;font:700 15px system-ui;color:#166534;margin-bottom:10px}#cardPerda .pdTx.z{color:#64748b}
 
 .vaHd{background:#0f766e!important;color:#fff!important}.vaBox{background:#fff;border:2px dashed #0f766e;border-radius:12px;padding:12px;margin:6px 0 14px}.vaBt{display:flex;gap:8px}.vaBt button{flex:1;padding:14px 6px;border-radius:10px;border:0;font-weight:700;font-size:15px}.vaScan{background:#0f766e;color:#fff}.vaNome{background:#e2e8f0;color:#0f172a}.vaProd{background:#f0fdfa;border-radius:10px;padding:10px;margin-bottom:10px}.vaProd .d{font-weight:800;font-size:16px}.vaProd .m{font-size:13px;color:#475569;margin-top:2px}.vaLb{font-size:12px;font-weight:800;color:#0f766e;margin:8px 0 4px}.vaDt input{font-size:18px;padding:10px;border:2px solid #0f766e;border-radius:10px;width:100%;box-sizing:border-box;margin-bottom:8px}.vaRes{border-radius:10px;padding:10px;margin-top:10px;font-size:14px}.vaRes.ok{background:#dcfce7;color:#14532d}.vaBusca{margin-top:10px}.vaIn{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:2px solid #cbd5e1;border-radius:10px}.vaUl,.vaMeus{list-style:none;margin:6px 0 0;padding:0}.vaUl li{display:flex;justify-content:space-between;gap:8px;padding:10px;border-bottom:1px solid #e5e7eb;font-size:14px}.vaUl small{color:#64748b}.vaMeus li{background:#f8fafc;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px} /* v104 */ .vaF{margin:0!important;padding:0!important}.vaF>li{list-style:none;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important}
 .vcIt{border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:10px;margin-bottom:8px;font-size:13.5px}.vcIt .q{font-size:12px;color:#64748b;font-weight:700;margin-bottom:3px}.vcIt .pill{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;color:#fff;margin-right:5px}
@@ -1491,28 +1491,36 @@ function perdaBloco(box){
 // a tarefa noturna faz a Movimentação Avulsa de ENTRADA (e, no pé suíno, a saída da carne suína/carcaça).
 var CHEGA_QUEM=['Celio','Cristiano','Regiane'];
 var CHEGA_PROD=[{sku:'22954',desc:'RABADA KG',bt:'RABADA',tipo:'ENTRADA ACOUGUE'},{sku:'40958',desc:'PE SUINO KG',bt:'PÉ SUÍNO',tipo:'ENTRADA ACOUGUE'}];
+// v239 (Celio 10/12/2026): PRODUÇÃO do açougue — linguiça caseira. Grava em LANCAMENTOS com TIPO "PRODUCAO ACOUGUE" (kg produzidos);
+// a tarefa noturna faz a Movimentação Avulsa de ENTRADA com a data do lançamento e a observação de produção própria.
+// dez:true = roleta com a casa das dezenas (até 99,999 kg), porque uma produção passa de 10 kg.
+var PROD_ACG=[{sku:'37210',desc:'LING CASEIRA PAUVAN KG',bt:'CASEIRA',tipo:'PRODUCAO ACOUGUE',dez:true},{sku:'42451',desc:'LING CASEIRA C/ JILO PAUVAN KG',bt:'COM JILÓ',tipo:'PRODUCAO ACOUGUE',dez:true},{sku:'36857',desc:'LING CASEIRA DEFUMADA PAUVAN KG',bt:'DEFUMADA',tipo:'PRODUCAO ACOUGUE',dez:true}];
 function chegaBloco(box){
   var d=document.createElement('div');d.className='blq chega';d.innerHTML='<h4>📥 CHEGOU — PESAR</h4><div class="bb"></div><p>Pese o que chegou e lance o peso. Vira ENTRADA no estoque à noite.</p>';
   CHEGA_PROD.forEach(function(it){var b=document.createElement('button');b.textContent=it.bt;b.onclick=function(){vibra();perdaAbrir(it);};d.querySelector('.bb').appendChild(b);});
   box.appendChild(d);
+  var e=document.createElement('div');e.className='blq chega';e.innerHTML='<h4>🌭 LINGUIÇA CASEIRA — PRODUZIU</h4><div class="bb" style="grid-template-columns:repeat(3,1fr)"></div><p>Pese a linguiça que ficou pronta e lance os KG. Vira ENTRADA no estoque à noite, como produção própria.</p>';
+  PROD_ACG.forEach(function(it){var b=document.createElement('button');b.textContent=it.bt;b.onclick=function(){vibra();perdaAbrir(it);};e.querySelector('.bb').appendChild(b);});
+  box.appendChild(e);
 }
 function perdaSeg(dg){var SEG={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'},on=SEG[dg],P={a:'M8,2 L36,2 L31,8 L13,8 Z',b:'M38,4 L38,33 L33,30 L33,10 Z',c:'M38,37 L38,66 L33,60 L33,40 Z',d:'M8,68 L36,68 L31,62 L13,62 Z',e:'M6,37 L6,66 L11,60 L11,40 Z',f:'M6,4 L6,33 L11,30 L11,10 Z',g:'M9,35 L13,31 L31,31 L35,35 L31,39 L13,39 Z'};
   return '<svg width="40" height="64" viewBox="0 0 44 70" style="transform:skewX(-6deg)">'+Object.keys(P).map(function(k){return '<path d="'+P[k]+'" fill="'+(on.indexOf(k)>=0?'#1d2a16':'rgba(29,42,22,.08)')+'"/>';}).join('')+'</svg>';}
-function perdaKg(){return perdaDig[0]+perdaDig[1]/10+perdaDig[2]/100+perdaDig[3]/1000;}
+function perdaKg(){var o=perdaDig.length-4,t=0;perdaDig.forEach(function(d,i){t+=d*Math.pow(10,o-i);});return Math.round(t*1000)/1000;} // v239: 4 casas (até 9,999) ou 5 (até 99,999)
 function perdaMostra(){
-  $('pdLcd').innerHTML=perdaSeg(perdaDig[0])+'<svg width="12" height="64" viewBox="0 0 12 70"><rect x="2" y="58" width="8" height="10" rx="2" fill="#1d2a16"/></svg>'+perdaSeg(perdaDig[1])+perdaSeg(perdaDig[2])+perdaSeg(perdaDig[3]);
+  var o9=perdaDig.length-4;$('pdLcd').innerHTML=perdaDig.map(function(dg,i){return perdaSeg(dg)+(i===o9?'<svg width="12" height="64" viewBox="0 0 12 70"><rect x="2" y="58" width="8" height="10" rx="2" fill="#1d2a16"/></svg>':'');}).join('');
   var kg=perdaKg(),g=Math.round(kg*1000),t=$('pdTx');
-  t.textContent=g?kg.toFixed(3).replace('.',',')+' kg = '+g.toLocaleString('pt-BR')+(perdaAtual&&perdaAtual.tipo==='ENTRADA ACOUGUE'?' g chegando':' g de perda'):'gire os números para marcar o peso';
+  t.textContent=g?kg.toFixed(3).replace('.',',')+' kg = '+g.toLocaleString('pt-BR')+(perdaAtual&&perdaAtual.tipo==='ENTRADA ACOUGUE'?' g chegando':perdaAtual&&perdaAtual.tipo==='PRODUCAO ACOUGUE'?' g produzidos':' g de perda'):'gire os números para marcar o peso';
   t.className='pdTx'+(g?'':' z');
 }
 function perdaAbrir(it){
-  perdaAtual=it;perdaDig=[0,0,0,0];lidoTrava=true;
+  perdaAtual=it;perdaDig=it.dez?[0,0,0,0,0]:[0,0,0,0];lidoTrava=true;
   $('pdDesc').textContent=it.desc;$('pdCod').textContent='SKU '+it.sku;
-  var ch=it.tipo==='ENTRADA ACOUGUE';$('cardPerda').classList.toggle('chega',ch); // v136
-  $('pdFx').textContent=ch?'📥 CHEGADA NO AÇOUGUE — vira ENTRADA no estoque':'🗑️ PERDA DA PADARIA — vai para baixa de AVARIA';$('pdBt').textContent=ch?'LANÇAR CHEGADA':'LANÇAR PERDA';
+  var ch=it.tipo==='ENTRADA ACOUGUE',pr=it.tipo==='PRODUCAO ACOUGUE',o9=perdaDig.length-4;$('cardPerda').classList.toggle('chega',ch||pr);$('cardPerda').classList.toggle('dez',!!it.dez); // v136 + v239
+  $('pdFx').textContent=pr?'🌭 PRODUÇÃO PRÓPRIA — vira ENTRADA no estoque':ch?'📥 CHEGADA NO AÇOUGUE — vira ENTRADA no estoque':'🗑️ PERDA DA PADARIA — vai para baixa de AVARIA';$('pdBt').textContent=pr?'LANÇAR PRODUÇÃO':ch?'LANÇAR CHEGADA':'LANÇAR PERDA';
+  var lb9=document.querySelector('#cardPerda .pdLb');if(lb9)lb9.innerHTML=(it.dez?'<span>10 kg</span>':'')+'<span>kg</span><i></i><span>100 g</span><span>10 g</span><span>1 g</span>';
   var rl=$('pdRl');rl.innerHTML='';
-  [0,1,2,3].forEach(function(i){
-    if(i===1){var v=document.createElement('span');v.className='pdV';v.textContent=',';rl.appendChild(v);}
+  perdaDig.forEach(function(z9,i){
+    if(i===o9+1){var v=document.createElement('span');v.className='pdV';v.textContent=',';rl.appendChild(v);}
     var w=document.createElement('div');w.className='pdW';var c=document.createElement('div');c.className='pdC';
     var h='<div class="pd0"></div>';for(var n=0;n<10;n++)h+='<div data-n="'+n+'"'+(n===0?' class="on"':'')+'>'+n+'</div>';c.innerHTML=h+'<div class="pd0"></div>';
     var tm=null;c.addEventListener('scroll',function(){clearTimeout(tm);var n=Math.max(0,Math.min(9,Math.round(c.scrollTop/50)));
@@ -1528,10 +1536,10 @@ function perdaFechar(){$('cardPerda').classList.remove('on');perdaAtual=null;lid
 function perdaLancar(){
   var it=perdaAtual;if(!it)return;var kg=Math.round(perdaKg()*1000)/1000;
   if(!(kg>0)){toast('Gire os números até ficar igual à balança','err');return;}
-  if(kg>10){toast('Peso acima de 10 kg — confira na balança','err');return;} // trava (a roleta vai até 9,999)
+  if(kg>10&&!it.dez){toast('Peso acima de 10 kg — confira na balança','err');return;} // trava (a roleta vai até 9,999; com a casa das dezenas, até 99,999)
   var tp=it.tipo||'PERDA PADARIA'; // v136: também ENTRADA ACOUGUE
   vibra();var reg={acao:'salvar',id:uuid(),token:token,quem:quem,tipo:tp,codigo:it.sku,sku:it.sku,desc:it.desc,qtd:kg,un:'QUILO'};
-  perdaFechar();toast(tp==='ENTRADA ACOUGUE'?'Salvando a chegada…':'Salvando a perda…');enviar(reg);
+  perdaFechar();toast(tp==='PRODUCAO ACOUGUE'?'Salvando a produção…':tp==='ENTRADA ACOUGUE'?'Salvando a chegada…':'Salvando a perda…');enviar(reg);
 }
 // ===== BUSCA POR NOME =====
 var modoKg=false;
@@ -1781,7 +1789,7 @@ function carregarUltimos(){
     var ul=$('ult');ul.innerHTML='';
     (r.itens||[]).forEach(function(it){
       var li=document.createElement('li');
-      var tp=it.tipo==='AVARIA'?'avaria':(it.tipo==='PERDA PADARIA'?'perda':(it.tipo==='ENTRADA ACOUGUE'?'entrada':(/MERCADO/.test(it.tipo)?'mercado':'proprio'))); // v128 + v136
+      var tp=it.tipo==='AVARIA'?'avaria':(it.tipo==='PERDA PADARIA'?'perda':(it.tipo==='ENTRADA ACOUGUE'||it.tipo==='PRODUCAO ACOUGUE'?'entrada':(/MERCADO/.test(it.tipo)?'mercado':'proprio'))); // v128 + v136
       var rot=tp==='avaria'?(it.motivo==='VENCIDO'?'VENC':'AVAR'):(tp==='perda'?'PERDA':(tp==='entrada'?'ENTRADA':(tp==='mercado'?'MERC':'PRÓP')));
       var extra=it.pedidoPor?' · pedido por '+esc(it.pedidoPor):'';extra+=tp==='avaria'?(it.validade?' · val. '+esc(it.validade):'')+(it.foto?' · <a href="'+esc(it.foto)+'" target="_blank" style="color:#1d4ed8">Foto 1</a>':'')+(it.foto2?' · <a href="'+esc(it.foto2)+'" target="_blank" style="color:#1d4ed8">Foto 2</a>':''):'';
       li.innerHTML='<div class="d"><span class="tp '+tp+'">'+rot+'</span>'+esc(it.desc)+'<br><small style="color:#64748b">'+esc(it.data)+' '+esc(it.hora)+extra+'</small></div><div class="q">'+it.qtd+' '+(/QUILO|KG/i.test(it.un)?'kg':'un')+'</div><button class="x" title="excluir">✕</button>';
