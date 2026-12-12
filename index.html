@@ -1185,6 +1185,11 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
   <div class="faixa pend"><span>🌡️ TEMPERATURAS</span><button onclick="irTipo()">VOLTAR</button></div>
   <div id="ctBox"><div class="pdVaz">Carregando…</div></div>
 </section>
+<!-- v244 (tela): ABASTECER O COMPARTIMENTO 3 (acesso CONT_ABASTECER) — pausa do ventilador com volta em 45 min -->
+<section class="tela" id="tAB">
+  <div class="faixa pend"><span>🚪 ABASTECER O CONTAINER</span><button onclick="irTipo()">VOLTAR</button></div>
+  <div id="abBox"><div class="pdVaz">Carregando…</div></div>
+</section>
 <!-- v109: CONTAGEM DE ESTOQUE (quem conta) -->
 <section class="tela" id="tCE">
   <div class="faixa cta"><span id="faixaCE"></span><button onclick="irTipo()">VOLTAR</button></div>
@@ -1335,6 +1340,7 @@ if(t==='CONTAGEM'){irCont();return;}
   if(t==='VALIDADES'||t==='VAL_AVULSO'||t==='VAL_ACHAR'){irVAL();return;} // v81 · v161 · v179
   if(t==='SEMVENDA'){irPSV();return;} // v87
   if(t==='FECHA_CAIXA'){irCX();return;} // v230
+  if(t==='CONT_ABASTECER'){irAB();return;} // v244 (tela)
   if(t==='CONFERENCIA'){irConf();return;}
   var f=$('faixa');f.className='faixa '+t.toLowerCase();
   $('faixaTxt').textContent=NOMES_TIPO[t]+' · '+quem;
@@ -4996,6 +5002,35 @@ var AGC_DS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 function agcDd(d){return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);}
 function agcDatas(){var h=new Date();h.setHours(0,0,0,0);var a=new Date(h);a.setDate(a.getDate()+1);var s=new Date(h);s.setDate(s.getDate()+((8-s.getDay())%7||7));var m=new Date(h.getFullYear(),h.getMonth()+1,1);
   return {DIA:AGC_DS[a.getDay()].slice(0,3)+' '+agcDd(a),SEMANA:'Seg '+agcDd(s),MES:AGC_DS[m.getDay()].slice(0,3)+' '+agcDd(m)};}
+// ----- v244 (tela) · v253 (servidor): 🚪 ABASTECER O COMPARTIMENTO 3 — quem abastece pausa o ventilador e avisa quando terminou -----
+HOME_DEF.CONT_ABASTECER=['LOJA E RECEBIMENTO','Abastecer o container','pausar o ventilador do compartimento 3','#0e7490','conf'];NOMES_TIPO.CONT_ABASTECER='ABASTECER O CONTAINER';HOME_ORDEM.lista.push('CONT_ABASTECER');
+var abD=null,abTimer=null,abEnv='',abN=0;
+function irAB(){pararCamera();mostrar('tAB');abRender();abCarregar();clearInterval(abTimer);abN=0;abTimer=setInterval(function(){if(!$('tAB').classList.contains('on')){clearInterval(abTimer);return;}abN++;var f=abD&&abD.st?abD.st.fase:'';if(f==='DESLIGANDO'||f==='VOLTANDO'||abN%4===0)abCarregar(true);else abRender();},8000);}
+function abCarregar(q){v9Api({acao:'contTela',abast:1,comp:'3'},function(r){abD=r;abRender();},function(){if(!q)abRender();});}
+function abOp(op){if(abEnv)return;vibra();abEnv=op;abRender();v9Api({acao:'contCmd',op:op,comp:'3'},function(r){abEnv='';abD=r;abRender();},function(){abEnv='';abRender();});}
+function abHora(ms){var d=new Date(Number(ms));return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+function abDia(ms){var d=new Date(Number(ms));return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);}
+function abFaixa(st,agora){if(!st)return '';var falta=Math.max(0,Math.round((Number(st.ate)-agora)/60000));
+  var tx=st.fase==='PAUSADO'?'Ventilador PAUSADO para abastecer · '+esc(st.quem)+' desde '+abHora(st.desde)+' · volta sozinho em '+falta+' min':st.fase==='DESLIGANDO'?'Pausando o ventilador para abastecer ('+esc(st.quem)+')…':st.fase==='VOLTANDO'?'Religando o ventilador depois do abastecimento…':'NÃO consegui religar o ventilador depois do abastecimento: '+esc(st.erro||'');
+  return '<div style="background:'+(st.fase==='ERRO_VOLTAR'?'#fee2e2;color:#991b1b':'#fef3c7;color:#92400e')+';border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:700;line-height:1.35">🚪 '+tx+'</div>';}
+function abBtn(tx,op,cor,sub){var esp=abEnv===op;return '<button type="button" onclick="abOp(\''+op+'\')" '+(abEnv?'disabled':'')+' style="display:block;width:100%;border:0;border-radius:16px;background:'+cor+';color:#fff;font-size:19px;font-weight:800;padding:20px 12px;margin:0 0 8px;opacity:'+(abEnv?'.6':'1')+'">'+(esp?'Enviando…':tx)+'</button>'+(sub?'<div class="ctSub" style="margin-bottom:12px">'+sub+'</div>':'');}
+function abRender(){var box=$('abBox');if(!abD){box.innerHTML='<div class="pdVaz">Carregando…</div>';return;}
+  var r=abD,u=r.ult,st=r.st,agora=r.agora?r.agora+(Date.now()-(r._t||(r._t=Date.now()))):Date.now(),h='';
+  var sem=!u||agora-Number(u.t)>10*60000;
+  h+='<div class="ctCard"><div class="ctTit">COMPARTIMENTO 3 · FUNDO</div>';
+  if(!u)h+='<div class="pdVaz" style="margin-top:8px">Sem leitura do sensor.</div>';
+  else h+='<div style="display:flex;align-items:baseline;gap:10px;margin-top:6px"><div style="font-size:44px;font-weight:800;color:#0f172a">'+ctN(u.temp)+' °C</div><div class="ctSub">às '+esc(String(u.quando||'').slice(11,16))+'</div></div><div style="font-size:16px;font-weight:700;margin-top:4px;color:'+(u.vent==='LIGADO'?'#15803d':'#b45309')+'">Ventilador '+(u.vent==='LIGADO'?'LIGADO':'DESLIGADO')+' <span style="font-weight:400;color:#475569">· modo '+(u.modo==='AUTO'?'automático':'manual')+'</span></div>'+(sem?'<div style="margin-top:8px;color:#b91c1c;font-weight:700;font-size:14px">⚠️ Sensor sem sinal há mais de 10 minutos</div>':'');
+  h+='</div>';
+  if(!r.controle)h+='<div class="ctCard"><div class="ctSub">O controle do ventilador pelo app está desligado. Fale com o Celio.</div></div>';
+  else if(!st){h+=abBtn('🚪 VOU ABASTECER<br><span style="font-size:14px;font-weight:600">pausar o ventilador</span>','ABAST_INICIAR','#0e7490','O ventilador desliga e fica parado enquanto a porta estiver aberta. Quando terminar, toque em TERMINEI. Se esquecer, ele volta sozinho em '+(r.min||45)+' minutos.');}
+  else if(st.fase==='DESLIGANDO')h+='<div class="ctCard" style="text-align:center"><div style="font-size:18px;font-weight:800;color:#92400e">⏳ Desligando o ventilador…</div><div class="ctSub" style="margin-top:6px">Aguarde a confirmação antes de abrir a porta. Pode levar até 2 minutos.</div></div>';
+  else if(st.fase==='PAUSADO'){var falta=Math.max(0,Math.round((Number(st.ate)-agora)/60000));
+    h+='<div class="ctCard" style="border-color:#16a34a;background:#f0fdf4;text-align:center"><div style="font-size:20px;font-weight:800;color:#166534">✅ Ventilador PAUSADO</div><div style="font-size:15px;margin-top:4px;color:#166534">Pode abrir a porta e abastecer.</div><div class="ctSub" style="margin-top:8px">Pausado por '+esc(st.quem)+' às '+abHora(st.desde)+' · volta sozinho às '+abHora(st.ate)+' (faltam '+falta+' min)</div></div>';
+    h+=abBtn('✔️ TERMINEI<br><span style="font-size:14px;font-weight:600">fechei a porta · religar o ventilador</span>','ABAST_TERMINAR','#15803d','');}
+  else if(st.fase==='VOLTANDO')h+='<div class="ctCard" style="text-align:center"><div style="font-size:18px;font-weight:800;color:#92400e">⏳ Religando o ventilador…</div><div class="ctSub" style="margin-top:6px">Voltando ao modo de antes ('+(st.antes&&st.antes.modo==='AUTO'?'automático':'manual')+'). Pode levar até 2 minutos.</div></div>';
+  else{h+='<div class="ctCard" style="border-color:#dc2626;background:#fef2f2"><div style="font-size:17px;font-weight:800;color:#991b1b">⚠️ Não consegui religar o ventilador</div><div class="ctSub" style="margin-top:6px">'+esc(st.erro||'')+'<br>O Celio já foi avisado e o app continua tentando sozinho a cada 5 minutos. Você não precisa fazer nada.</div></div>';}
+  var L=r.log||[];if(L.length){h+='<div class="ctCard"><div class="ctTit">ÚLTIMAS PAUSAS</div>';L.forEach(function(o){var min=Math.max(1,Math.round((Number(o.fim)-Number(o.ini))/60000));var como=o.como==='TEMPO'?'voltou sozinho pelo tempo':o.como==='CELIO'?'o Celio assumiu o ventilador':o.como==='FALHOU'?'não pausou: '+esc(o.erro||''):'terminou pelo botão';h+='<div class="ctSub" style="padding:6px 0;border-top:1px solid #e2e8f0;margin-top:6px">'+abDia(o.ini)+' '+abHora(o.ini)+' · <b>'+esc(o.quem)+'</b> · '+(o.como==='FALHOU'?'':min+' min · ')+como+'</div>';});h+='</div>';}
+  box.innerHTML=h;}
 // ----- v144: 🌡️ TEMPERATURA DO CONTAINER (Gestão, só o Celio) — leitura pelo programa do ponto no PC do servidor -----
 var ctD=null,ctPer='12h',ctTimer=null,ctEnv=false,ctComp='3'; /* v153: ctComp '3' = container · 'CERV' = cervejeira */
 function ctBtn(){supaAquece();var u=null;try{u=JSON.parse(localStorage.getItem('ctUlt')||'null');}catch(e){}var sub='compartimento 3 e cervejeira · temperatura e avisos';if(u&&u.temp!==undefined&&u.temp!==''&&Date.now()-u.t<3*3600000)sub='compartimento 3 · '+String(u.temp).replace('.',',')+' °C às '+String(u.quando||'').slice(11,16);
@@ -5011,6 +5046,7 @@ function ctAbas(){return '<div class="ctAbas"><button type="button" class="'+(ct
 function ctRender(){var box=$('ctBox');if(!ctD){box.innerHTML=ctAbas()+'<div class="pdVaz">Carregando…</div>';return;}
   if(ctComp==='CERV'){box.innerHTML=ctAbas()+ctCerv();return;}
   var r=ctD,u=r.ult,cf=r.cfg||{},h=ctAbas(),agora=r.agora||Date.now();
+  if(r.abast)h+=abFaixa(r.abast,agora); // v244 (tela): pausa para abastecer em andamento
   // --- cartão principal ---
   if(!u){h+='<div class="ctCard"><div class="ctTit">COMPARTIMENTO 3 · FUNDO</div><div class="pdVaz" style="margin-top:8px">Ainda não chegou nenhuma leitura. O programa do PC do servidor começa a mandar em até 1 hora depois da atualização dele.</div>'+(r.falha?'<div class="ctSub" style="margin-top:8px">'+(r.falha.ip?'Tentando ler no IP <b>'+esc(r.falha.ip)+'</b> · ':'')+'última tentativa às '+esc(String(r.falha.quando||'').slice(11,16))+': '+esc(r.falha.erro||'sem resposta')+'</div>':'')+'</div>';}
   else{var idade=agora-(r.okEm||u.t),sem=idade>15*60000,t=Number(u.temp),quente=!sem&&t>Number(cf.max);
