@@ -736,6 +736,8 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 .ccIt small{display:block;color:#4B5A50;font-size:11px;overflow-wrap:anywhere}
 .ccIt .v{font-weight:700;text-align:right;white-space:nowrap}
 .ccIt.falta{background:#FFF7F3}.ccIt.sobra{background:#F4F8FC}
+.ccIt .ccPv{grid-column:2/4;font-size:12px;color:#1D4E89;background:#EEF5FC;border-radius:8px;padding:6px 8px;overflow-wrap:anywhere}
+.ccIt .ccCn.ccSim{border-color:#1D6B3A;color:#1D6B3A}
 .ccIt.canc{background:#F6F6F4}.ccIt.canc .v{text-decoration:line-through;color:#6B746D}
 .ccIt .ccCn{grid-column:2/4;justify-self:start;height:34px;border:1px solid #B42318;border-radius:8px;background:#fff;color:#B42318;font:inherit;font-size:13px;font-weight:700;padding:0 12px}
 .cxCn{border:2px solid #B42318}.cxCnL{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #EEF0ED;padding:8px 0;font-size:13px}.cxCnL small{display:block;color:#4B5A50;font-size:11px}
@@ -4674,15 +4676,18 @@ function cxConcNota(inp){var k=inp.getAttribute('data-k'),t=inp.value.trim(),dia
 function cxConcPasta(){var dia=CX.d.dia;CX.ccOcup='Lendo a pasta do Drive e conciliando… pode levar até um minuto.';cxPinta();
   api({acao:'cxConcPasta',dia:dia,quem:quem,token:token}).then(function(r){CX.ccOcup='';if(r&&r.ok){CX.ccRel=r;if(r.atual)cxConcPoe(r.atual);else cxPinta();var er=r.arquivos.filter(function(a){return a.erro||a.como==='ficou';}).length;toast(!r.arquivos.length?'A pasta está vazia':er?'⚠️ '+er+(er===1?' arquivo ficou':' arquivos ficaram')+' na pasta — veja o aviso':'Pasta lida e conciliada',!r.arquivos.length||er?'err':'ok');}else{cxPinta();v9Erro(r);}}).catch(function(){CX.ccOcup='';cxPinta();toast('Sem conexão — tente de novo','err');});}
 function cxConcDia(dia){if(CX.d&&CX.d.dia===dia){window.scrollTo(0,0);cxConcCarrega();return;}cxCarrega(dia,function(){cxConcAbre();});}
+function cxConcPar(f,n,id){var dia=CX.d.dia;CX.ccOcup=id?'Confirmando…':'Desfazendo…';cxPinta();v9Api({acao:'cxConcNota',dia:dia,chave:'PAR|'+f+'|'+n,texto:id},function(r){if(!r||!r.ok){CX.ccOcup='';cxPinta();toast((r&&r.erro)||'Não gravou','err');return;}cxConcRodar();},function(){CX.ccOcup='';cxPinta();toast('Não gravou (sem conexão)','err');});} // v246: venda em falta ligada (ou desligada) a um PIX do extrato
 function cxConcTog(f){CX.ccAb[f]=CX.ccAb[f]?0:1;cxPinta();}
 function cxConcIt(x,notas,f){
   var a='',b='',cls=x.s,k=(x.fo||'')+':'+(x.id||'');
-  if(x.s==='falta'){a='Caixa 0'+x.cx+(x.n?' · venda '+esc(x.n):'');b='Está no Plenus e não aparece em nenhum extrato';}
+  if(x.s==='falta'){a='Caixa 0'+x.cx+(x.n?' · venda '+esc(x.n):'')+(x.nm?' · '+esc(x.nm):'');b='Está no Plenus e não aparece em nenhum extrato';}
   else if(x.s==='canc'){a='Caixa 0'+x.cx+' · venda '+esc(x.n);b='Cancelada depois · '+esc(x.mot||'')+' · '+(x.pl?'já cancelada no Plenus':'falta cancelar no Plenus');}
   else{a=esc(cxBand(x.b||x.fo||''))+(x.h?' · '+x.h:'');var p=[];if(x.cx)p.push('Cx 0'+x.cx+(x.n?' · venda '+esc(x.n):''));if(x.id&&x.fo!=='SICOOB'&&x.fo!=='SICREDI')p.push('aut. '+esc(x.id));
-    if(x.s==='esp')p.push(x.p?'paga em '+x.p.substr(0,5):'sem data de pagamento');if(x.s==='sobra')p.push('entrou no banco e não veio do caixa');b=p.join(' · ');}
+    if(x.s==='esp')p.push(x.p?'paga em '+x.p.substr(0,5):'sem data de pagamento');if(x.s==='sobra')p.push('entrou no banco e não veio do caixa');if(x.par)p.push('confirmado à mão'+(x.nm?' · cliente '+esc(x.nm):'')+' · venda de R$ '+cxM(x.vp)+(x.vp!==x.v?' (diferença '+cxM(Math.abs(Math.round((x.v-x.vp)*100)/100))+')':''));b=p.join(' · ');}
   var h='<div class="ccIt '+cls+'"><span aria-hidden="true">'+CC_IC[x.s]+'</span><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><span class="v">'+cxM(x.v)+'</span>';
   if(x.s==='falta'&&x.n&&f&&CX.d.chefe)h+='<button class="ccCn" onclick="cxCancNovo('+x.cx+',\''+f+'\',\''+esc(x.n)+'\','+x.v+')">Venda cancelada</button>';
+  if(x.s==='falta'&&x.prov&&x.n&&f){var df=Math.round((x.prov.v-x.v)*100)/100;h+='<div class="ccPv">🔎 Pode ser este PIX: <b>'+esc(x.prov.b||'sem nome')+'</b> · R$ '+cxM(x.prov.v)+(df?' ('+(df>0?'+':'−')+cxM(Math.abs(df))+')':'')+' · '+(x.prov.por==='nome'?'mesmo nome':'valor quase igual')+'</div><button class="ccCn ccSim" onclick="cxConcPar(\''+f+'\',\''+esc(x.n)+'\',\''+esc(x.prov.id)+'\')">É este PIX</button>';} // v246
+  if(x.par&&x.n&&f)h+='<button class="ccCn" onclick="cxConcPar(\''+f+'\',\''+esc(x.n)+'\',\'\')">Desfazer</button>';
   if(x.s==='sobra')h+='<input data-k="'+esc(k)+'" maxlength="200" aria-label="Anotação desta entrada" placeholder="O que é? (ex.: cliente pagou conta a prazo)" value="'+esc(notas[k]||'')+'" onchange="cxConcNota(this)">';
   return h+'</div>';}
 function cxHtmlConc(){
@@ -4695,6 +4700,7 @@ function cxHtmlConc(){
     h+='<div class="ccTot"><div class="f"><small>❌ Falta no banco</small><b>R$ '+cxM(R.falta.v)+'</b></div><div class="e"><small>⏳ Aguardando</small><b>R$ '+cxM(R.esp.v)+'</b></div><div class="s"><small>➕ Fora do caixa</small><b>R$ '+cxM(R.sobra.v)+'</b></div></div>';
     if(R.esp.por&&R.esp.por.length)h+='<span class="cxSub">Aguardando pagamento: '+R.esp.por.map(function(e){return esc(cxBand(e.b))+' R$ '+cxM(e.v)+(e.p?' em '+e.p.substr(0,5):' sem data');}).join(' · ')+'</span>';
     if(R.semItens&&R.semItens.length)h+='<div class="cxAl">Sem a lista de vendas do Plenus em '+R.semItens.map(function(f){return CC_F.filter(function(x){return x[0]===f;})[0][1];}).join(', ')+': nessas formas a comparação é só pelo total, não venda por venda.</div>';
+    if(R.par&&R.par.q)h+='<span class="cxSub">🔗 PIX ligados à mão: '+R.par.q+(R.par.v?' · diferença somada de R$ '+cxM(Math.abs(R.par.v))+(R.par.v<0?' a menos no banco':' a mais no banco'):'')+'</span>';
     if(R.canc&&R.canc.q)h+='<span class="cxSub">🚫 Vendas canceladas depois: R$ '+cxM(R.canc.v)+' ('+R.canc.q+'). Já saíram do total do Plenus e não contam como falta.</span>';
     if(R.rep&&R.rep.q)h+='<span class="cxSub">Repasses da Bin que entraram no Sicoob neste dia: R$ '+cxM(R.rep.v)+' ('+R.rep.q+'). Não entram na conta do PIX.</span>';
     if(c.res.em)h+='<span class="cxSub" style="font-size:11px">Conciliado em '+esc(c.res.em)+(c.res.por?' por '+esc(c.res.por):'')+'</span>';
