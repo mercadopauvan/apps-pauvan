@@ -2841,6 +2841,7 @@ function hfrTipo(i){var d=semAc(i.produto||'').toUpperCase();
   if(/MORANGO/.test(d))return 'm';
   if(/TOMATE CEREJA/.test(d)&&!/RAMA/.test(d))return 't';
   if(/\bUVAS?\b/.test(d))return 'u';
+  if(/\b(BDJ|BANDEJA) ?\d/.test(d)&&!/^(KG|UN)$/.test(String(i.un||'').toUpperCase()))return 'm'; // v250: cadastro que já é a bandeja (ex.: TOMATE CEREJA RAMA BDJ200G) e vem em caixa na nota -> conta as caixas, informa quantas bdj e bipa o código, igual ao morango
   if(String(i.un).toUpperCase()==='KG')return 'k';
   return 'n';}
 /* v226 — VÁRIAS NOTAS JUNTAS: as notas pendentes do mesmo fornecedor (ex.: Sempre Bom normal + bonificada) abrem numa lista só.
