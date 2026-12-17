@@ -2841,6 +2841,7 @@ function hfrTipo(i){var d=semAc(i.produto||'').toUpperCase();
   if(/MORANGO/.test(d))return 'm';
   if(/TOMATE CEREJA/.test(d)&&!/RAMA/.test(d))return 't';
   if(/\bUVAS?\b/.test(d))return 'u';
+  if(/\bKIWI\b/.test(d)&&!/\b(BDJ|BANDEJA)\b/.test(d)&&!/^UN$/.test(String(i.un||'').toUpperCase()))return 'u'; // v252: kiwi por quilo vem a granel ou em bandeja de 600 g / 500 g (filiais do KIWI KG)
   if(/\b(BDJ|BANDEJA) ?\d/.test(d)&&!/^(KG|UN)$/.test(String(i.un||'').toUpperCase()))return 'm'; // v250: cadastro que já é a bandeja (ex.: TOMATE CEREJA RAMA BDJ200G) e vem em caixa na nota -> conta as caixas, informa quantas bdj e bipa o código, igual ao morango
   if(String(i.un).toUpperCase()==='KG')return 'k';
   return 'n';}
@@ -2949,7 +2950,7 @@ function hfrLinha(i){
   if(t==='p'||t==='k')ex='<div class="hfrX">'+hfrCampo('PESO TOTAL (KG)','hfrKg',s.kg,'pesar',hfrNum(s.kg)>0,'decimal')+'</div>';
   if(t==='m')ex='<div class="hfrX"><span class="hfrDc">caixa vem com '+hfrFmt(Number(i.fator)||Number(i.fatorHist)||4)+'</span>'+hfrCampo('BDJ','hfrBj',s.bdj,'quantas?',hfrNum(s.bdj)>0)+hfrBip(s,false)+'</div>';
   if(t==='u'||t==='t'){
-    var ops=t==='u'?[['SACOLA/KG','A granel'],['BANDEJA 500G','Bdj 500g'],['BANDEJA 250G','Bdj 250g']]:[['SACOLA/KG','A granel'],['BANDEJA 300G','Bdj 300g']];
+    var ops=t==='u'?(/\bKIWI\b/.test(semAc(i.produto||'').toUpperCase())?[['SACOLA/KG','A granel'],['BANDEJA 600G','Bdj 600g'],['BANDEJA 500G','Bdj 500g']]:[['SACOLA/KG','A granel'],['BANDEJA 500G','Bdj 500g'],['BANDEJA 250G','Bdj 250g']]):[['SACOLA/KG','A granel'],['BANDEJA 300G','Bdj 300g']];
     ex='<div class="hfrOp">'+ops.map(function(o){return '<button type="button" data-a="op" data-o="'+o[0]+'"'+(s.op===o[0]?' class="on"':'')+'>'+o[1]+'</button>';}).join('')+'</div>';
     if(/^BANDEJA/.test(s.op))ex+='<div class="hfrX">'+hfrCampo('BDJ','hfrBj',s.bdj,'quantas?',hfrNum(s.bdj)>0)+hfrBip(s,true)+'</div>';
   }
