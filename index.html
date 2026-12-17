@@ -738,7 +738,7 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 .ccIt.falta{background:#FFF7F3}.ccIt.sobra{background:#F4F8FC}
 .ccIt .ccPv{grid-column:2/4;font-size:12px;color:#1D4E89;background:#EEF5FC;border-radius:8px;padding:6px 8px;overflow-wrap:anywhere}
 .ccIt .ccCn.ccSim{border-color:#1D6B3A;color:#1D6B3A}
-.ccIt.canc{background:#F6F6F4}.ccIt.canc .v{text-decoration:line-through;color:#6B746D}
+.ccIt.canc{background:#F6F6F4}.ccIt.din{background:#F1F8F3}.ccIt.canc .v{text-decoration:line-through;color:#6B746D}
 .ccIt .ccCn{grid-column:2/4;justify-self:start;height:34px;border:1px solid #B42318;border-radius:8px;background:#fff;color:#B42318;font:inherit;font-size:13px;font-weight:700;padding:0 12px}
 .cxCn{border:2px solid #B42318}.cxCnL{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #EEF0ED;padding:8px 0;font-size:13px}.cxCnL small{display:block;color:#4B5A50;font-size:11px}
 .ccIt input{grid-column:2/4;height:36px;border:1px solid #C9D0C8;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;color:#16201A;min-width:0;width:100%;background:#fff}
@@ -4639,7 +4639,7 @@ function cxHtmlIni(){
 // ---------- 🏦 conciliação: extratos do dia x vendas do Plenus ----------
 var CC_F=[['pix','PIX chave','Sicoob'],['tefP','PIX QR Code','Sicredi'],['tefC','TEF crédito','Bin'],['tefD','TEF débito','Bin e vales'],['pos','Maquininha (POS)','Bin e vales']];
 var CC_ESP=[['BIN','Bin · relatório detalhado de vendas (xlsx)'],['SICOOB','Sicoob · extrato (OFX)'],['SICREDI','Sicredi · extrato (OFX)'],['ALELO','Alelo · vendas (xlsx)']];
-var CC_IC={ok:'✅',esp:'⏳',falta:'❌',sobra:'➕',banco:'·',canc:'🚫'};
+var CC_IC={ok:'✅',esp:'⏳',falta:'❌',sobra:'➕',banco:'·',canc:'🚫',din:'💵'};
 var CX_CNMOT=['Cliente desistiu','Passou duas vezes','Outro'];
 function cxConcCx(f,val){ // v237: o que a conciliação com o banco diz desta forma NESTE caixa (antes era texto fixo "aguardando" / "fase 3")
   var z={h:'<span class="cxSub">—</span>',d:cxDif(null)},dia=CX.d&&CX.d.dia,cc=CX.cc&&CX.cc.dia===dia?CX.cc:null,ab=' onclick="cxConcAbre()" style="cursor:pointer"';
@@ -4683,11 +4683,13 @@ function ccFN(f){var x=CC_F.filter(function(y){return y[0]===f;})[0];return x?x[
 function cxConcIt(x,notas,f){
   var a='',b='',cls=x.s,k=(x.fo||'')+':'+(x.id||'');
   if(x.s==='falta'){a='Caixa 0'+x.cx+(x.n?' · venda '+esc(x.n):'')+(x.nm?' · '+esc(x.nm):'');b=x.outra?'No Plenus: lançada como '+esc(ccFN(f))+' · não está no extrato desta forma':'Está no Plenus'+(f?' como '+esc(ccFN(f)):'')+' e não aparece em nenhum extrato';}
+  else if(x.s==='din'){a='Caixa 0'+x.cx+' · venda '+esc(x.n);b='Paga em dinheiro · no Plenus foi lançada como '+esc(ccFN(f))+' · o valor entrou no dinheiro do caixa'+(x.por?' · marcado por '+esc(x.por):'');} // v251
   else if(x.s==='canc'){a='Caixa 0'+x.cx+' · venda '+esc(x.n);b='Cancelada depois · '+esc(x.mot||'')+' · '+(x.pl?'já cancelada no Plenus':'falta cancelar no Plenus');}
   else{a=esc(cxBand(x.b||x.fo||''))+(x.h?' · '+x.h:'');var p=[];if(x.cx)p.push('Cx 0'+x.cx+(x.n?' · venda '+esc(x.n):''));if(x.id&&x.fo!=='SICOOB'&&x.fo!=='SICREDI')p.push('aut. '+esc(x.id));
     if(x.s==='esp')p.push(x.p?'paga em '+x.p.substr(0,5):'sem data de pagamento');if(x.s==='sobra')p.push(x.de?'pode ser a venda '+esc(x.de.n)+' do Caixa 0'+x.de.cx+', lançada no Plenus como '+esc(ccFN(x.de.f)):'entrou no banco e não veio do caixa');if(x.outra&&x.outra.conf)p.push((f?'no Plenus: '+esc(ccFN(f))+' · ':'')+'recebida como '+esc(ccFN(x.outra.f))+' · confirmado à mão');if(x.par)p.push('confirmado à mão'+(x.nm?' · cliente '+esc(x.nm):'')+' · venda de R$ '+cxM(x.vp)+(x.vp!==x.v?' (diferença '+cxM(Math.abs(Math.round((x.v-x.vp)*100)/100))+')':''));b=p.join(' · ');}
   var h='<div class="ccIt '+cls+'"><span aria-hidden="true">'+CC_IC[x.s]+'</span><span>'+a+(b?'<small>'+b+'</small>':'')+'</span><span class="v">'+cxM(x.v)+'</span>';
-  if(x.s==='falta'&&x.n&&f&&CX.d.chefe)h+='<button class="ccCn" onclick="cxCancNovo('+x.cx+',\''+f+'\',\''+esc(x.n)+'\','+x.v+')">Venda cancelada</button>';
+  if(x.s==='falta'&&x.n&&f&&CX.d.chefe)h+='<button class="ccCn" onclick="cxCancNovo('+x.cx+',\''+f+'\',\''+esc(x.n)+'\','+x.v+')">Venda cancelada</button><button class="ccCn ccSim" onclick="cxDinPago('+x.cx+',\''+f+'\',\''+esc(x.n)+'\','+x.v+')">Foi paga em dinheiro</button>';
+  if(x.s==='din'&&x.cid&&CX.d.chefe)h+='<button class="ccCn" onclick="cxDinDesfaz(\''+esc(x.cid)+'\')">Desfazer</button>';
   if(x.s==='falta'&&x.prov&&x.n&&f){var df=Math.round((x.prov.v-x.v)*100)/100;h+='<div class="ccPv">🔎 Pode ser este PIX: <b>'+esc(x.prov.b||'sem nome')+'</b> · R$ '+cxM(x.prov.v)+(df?' ('+(df>0?'+':'−')+cxM(Math.abs(df))+')':'')+' · '+(x.prov.por==='nome'?'mesmo nome':'valor quase igual')+'</div><button class="ccCn ccSim" onclick="cxConcPar(\''+f+'\',\''+esc(x.n)+'\',\''+esc(x.prov.id)+'\')">É este PIX</button>';} // v246
   if(x.s==='falta'&&x.outra&&x.n&&f)h+='<div class="ccPv">🔎 No banco entrou como <b>'+esc(ccFN(x.outra.f))+'</b> · '+esc(cxBand(x.outra.b||''))+(x.outra.h?' · '+esc(x.outra.h):'')+' · R$ '+cxM(x.outra.v)+'. A venda pode ter sido lançada na forma errada no Plenus.</div><button class="ccCn ccSim" onclick="cxConcPar(\''+f+'\',\''+esc(x.n)+'\',\'outra:'+esc(x.outra.f)+':'+esc(x.outra.id)+'\')">Foi recebida assim</button>'; // v248
   if((x.par||(x.outra&&x.outra.conf))&&x.n&&f)h+='<button class="ccCn" onclick="cxConcPar(\''+f+'\',\''+esc(x.n)+'\',\'\')">Desfazer</button>';
@@ -4705,6 +4707,7 @@ function cxHtmlConc(){
     if(R.semItens&&R.semItens.length)h+='<div class="cxAl">Sem a lista de vendas do Plenus em '+R.semItens.map(function(f){return CC_F.filter(function(x){return x[0]===f;})[0][1];}).join(', ')+': nessas formas a comparação é só pelo total, não venda por venda.</div>';
     if(R.outra&&R.outra.q)h+='<span class="cxSub">↔ '+R.outra.q+' venda'+(R.outra.q>1?'s':'')+' recebida'+(R.outra.q>1?'s':'')+' em outra forma (confirmado à mão): R$ '+cxM(R.outra.v)+'</span>';
     if(R.par&&R.par.q)h+='<span class="cxSub">🔗 PIX ligados à mão: '+R.par.q+(R.par.v?' · diferença somada de R$ '+cxM(Math.abs(R.par.v))+(R.par.v<0?' a menos no banco':' a mais no banco'):'')+'</span>';
+    if(R.dinp&&R.dinp.q)h+='<span class="cxSub">💵 Vendas pagas em dinheiro e lançadas em outra forma: R$ '+cxM(R.dinp.v)+' ('+R.dinp.q+'). Saíram da forma lançada e entraram no dinheiro do caixa.</span>';
     if(R.canc&&R.canc.q)h+='<span class="cxSub">🚫 Vendas canceladas depois: R$ '+cxM(R.canc.v)+' ('+R.canc.q+'). Já saíram do total do Plenus e não contam como falta.</span>';
     if(R.rep&&R.rep.q)h+='<span class="cxSub">Repasses da Bin que entraram no Sicoob neste dia: R$ '+cxM(R.rep.v)+' ('+R.rep.q+'). Não entram na conta do PIX.</span>';
     if(c.res.em)h+='<span class="cxSub" style="font-size:11px">Conciliado em '+esc(c.res.em)+(c.res.por?' por '+esc(c.res.por):'')+'</span>';
@@ -4736,7 +4739,7 @@ function cxHtmlConc(){
     else if(o.st==='falta')selo='<span class="ccSelo falta">❌ Falta R$ '+cxM(o.falta.v)+'</span>';else if(o.st==='sobra')selo='<span class="ccSelo sobra">➕ Banco a mais R$ '+cxM(o.sobra.v)+'</span>';else selo='<span class="ccSelo ok">✅ Bateu</span>';
     h+='<div class="ccForma"><button aria-expanded="'+(ab?'true':'false')+'" onclick="cxConcTog(\''+o.f+'\')"><span class="ccL1"><b>'+F[1]+'<small>'+F[2]+'</small></b>'+selo+'</span>';
     if(o.st!=='vazio')h+='<span class="ccPar"><span><small>Plenus</small>'+o.pl.q+(o.pl.q===1?' venda':' vendas')+' · R$ '+cxM(o.pl.v)+'</span><span><small>'+(o.semItens?'Banco (tudo do extrato)':'Banco (achadas)')+'</small>'+(o.st==='semarq'?'—':o.bc.q+' · R$ '+cxM(o.bc.v))+'</span></span>';
-    var ch='';if(o.esp.q)ch+='<span class="ccSelo esp">⏳ '+o.esp.q+' aguardando · R$ '+cxM(o.esp.v)+'</span>';if(o.canc)ch+='<span class="ccSelo cz">🚫 '+o.canc.q+(o.canc.q===1?' cancelada':' canceladas')+' · R$ '+cxM(o.canc.v)+'</span>';if(o.sobra.q&&!o.semItens)ch+='<span class="ccSelo sobra">➕ '+o.sobra.q+' fora do caixa · R$ '+cxM(o.sobra.v)+'</span>';
+    var ch='';if(o.esp.q)ch+='<span class="ccSelo esp">⏳ '+o.esp.q+' aguardando · R$ '+cxM(o.esp.v)+'</span>';if(o.dinp)ch+='<span class="ccSelo ok">💵 '+o.dinp.q+' em dinheiro · R$ '+cxM(o.dinp.v)+'</span>';if(o.canc)ch+='<span class="ccSelo cz">🚫 '+o.canc.q+(o.canc.q===1?' cancelada':' canceladas')+' · R$ '+cxM(o.canc.v)+'</span>';if(o.sobra.q&&!o.semItens)ch+='<span class="ccSelo sobra">➕ '+o.sobra.q+' fora do caixa · R$ '+cxM(o.sobra.v)+'</span>';
     if(ch)h+='<span class="cxChips">'+ch+'</span>';
     if(o.st==='semarq')h+='<span class="cxSub">Anexe: '+esc((CC_ESP.filter(function(e){return e[0]===o.arq;})[0]||['',o.arq])[1])+'</span>';
     if(o.dica)h+='<span class="cxSub">'+esc(o.dica)+'</span>';
@@ -4814,7 +4817,7 @@ function cxHtmlConf(){
   if(!v)return h+'<div class="cxAl">Falta confirmar o relatório do PDV do 1º turno. Sem ele não dá para separar os dois turnos.'+(CX.modo==='pc'?'':'<button class="cxBt m" onclick="CX.turno=1;CX.v=\'cont\';cxPinta()">Ir para o 1º turno</button>')+'</div>';
   var um=ts.length<2,q=um?(pl.q||{}):{},esp=cxEsp(CX.cx,CX.turno),rec=cxRec(t),cf=t.conf||{},dif=t.contou?cxR(rec-esp):null;if(tr&&t.dif!=null)dif=t.dif;
   function qt(k){return q[k]?'<small>'+q[k]+(q[k]===1?' venda':' vendas')+'</small>':'';}
-  function cn(k){var x=(um||CX.turno===2)?cxCancF(CX.cx,k):0;return x?'<small style="color:#B42318">🚫 −'+cxM(x)+' cancelada</small>':'';}
+  function cn(k){var x=(um||CX.turno===2)?cxCancF(CX.cx,k):0;var y=(um||CX.turno===2)?cxTrocaF(CX.cx,k):0;return (x?'<small style="color:#B42318">🚫 −'+cxM(x)+' cancelada</small>':'')+(y?'<small style="color:#145A35">💵 '+(k==='din'?'+':'−')+cxM(Math.abs(y))+(k==='din'?' lançada em outra forma':' paga em dinheiro')+'</small>':'');}
   function lin(nome,k,conf,d,sub){return '<div class="cxTb"><span>'+nome+qt(k)+(sub?'<small>'+sub+'</small>':'')+cn(k)+'</span><span>'+cxM(v[k])+'</span><span>'+conf+'</span><span>'+d+'</span></div>';}
   function inp(k){var x=cf[k];return '<input class="cxIn p" inputmode="decimal" placeholder="conferir" value="'+(x!==''&&x!=null?cxM(x):'')+'" onchange="cxConfMuda(\''+k+'\',this)"'+dis+'>';}
   function difc(k){var x=cf[k];return x!==''&&x!=null?cxDif(cxR(x-v[k])):cxDif(null);}
@@ -4854,6 +4857,10 @@ function cxReabrir(){v9Api({acao:'cxReabrir',dia:CX.d.dia,cx:CX.cx,turno:CX.turn
 // ---------- v250: venda cancelada depois (só a Ana Paula e o Celio lançam) ----------
 function cxFNome(f){var x=CX_F.filter(function(y){return y[0]===f;})[0];return x?x[1]:f;}
 function cxCancF(cx,f){var pl=cxPl(cx),t=0;((pl&&pl.canc)||[]).forEach(function(c){if(c.f===f&&c.est==='desc')t+=Number(c.v)||0;});return cxR(t);}
+function cxTrocaF(cx,f){var pl=cxPl(cx),t=0;((pl&&pl.troca)||[]).forEach(function(c){if(c.est==='desc'&&(f==='din'||c.f===f))t+=Number(c.v)||0;});return cxR(t);} // v251: venda lançada em outra forma e paga em dinheiro
+function cxDinPago(cx,f,n,v){if(!CX.d.chefe)return;if(!confirm('A venda '+n+' (R$ '+cxM(v)+') foi paga em DINHEIRO?\n\nEla sai de '+ccFN(f)+' e entra no dinheiro do Caixa 0'+cx+'.'))return;var d=CX.d.dia;
+  v9Api({acao:'cxCanc',dia:d,cx:cx,forma:f,venda:n,valor:v,motivo:'Paga em dinheiro'},function(r){toast('Venda '+n+' marcada como paga em dinheiro (R$ '+cxM(r.v)+')','ok');CX.cc=null;CX.ccLd=null;CX.pn=null;cxCarrega(d,function(){if(CX.v==='conc')cxConcCarrega();});});}
+function cxDinDesfaz(id){if(!confirm('Desfazer? A venda volta para a forma em que foi lançada no Plenus.'))return;var d=CX.d.dia;v9Api({acao:'cxCancApagar',id:id},function(){toast('Desfeito');CX.cc=null;CX.ccLd=null;CX.pn=null;cxCarrega(d,function(){if(CX.v==='conc')cxConcCarrega();});});}
 function cxCancNovo(cx,f,n,v){if(!CX.d.chefe)return;CX.cn={cx:cx,f:f||'pos',n:n||'',v:v||'',mot:'',obs:'',pl:false};if(CX.v!=='conc'&&CX.cx!==cx){CX.cx=cx;CX.turno=1;}cxPinta();setTimeout(function(){var e=$('cxCnBox');if(e)e.scrollIntoView({behavior:'smooth',block:'center'});},50);}
 function cxHtmlCanc(){var c=CX.cn,d=CX.d,h='<div class="cxBox cxCn" id="cxCnBox"><h3>🚫 Venda cancelada depois · Caixa 0'+c.cx+' · '+cxDS(d.dia)+'</h3>';
   h+='<span class="cxSub">O valor sai do total do Plenus deste caixa e a venda aparece como cancelada na conciliação. Se o Plenus deixar de trazer a venda, o desconto para sozinho.</span>';
@@ -4870,8 +4877,8 @@ function cxCancEnvia(b){var c=CX.cn,d=CX.d.dia;['cxCnN','cxCnV','cxCnO'].forEach
 function cxCancApaga(id){if(!confirm('Apagar este lançamento de venda cancelada? O valor volta para o total do Plenus.'))return;var d=CX.d.dia;v9Api({acao:'cxCancApagar',id:id},function(){toast('Lançamento apagado');CX.cc=null;CX.ccLd=null;CX.pn=null;cxCarrega(d);});}
 function cxCancPl(id){v9Api({acao:'cxCancPlenus',id:id,feito:true},function(r){CX.d.cancPend=r.pend;[1,2,3,4].forEach(function(c){var pl=cxPl(c);((pl&&pl.canc)||[]).forEach(function(x){if(x.id===id)x.pl=true;});});toast('Marcado: cancelada no Plenus','ok');cxPinta();});}
 function cxCancEst(c){return c.est==='saiu'?'o Plenus já não traz esta venda, não desconta de novo':c.est==='maior'?'valor maior que o total do Plenus, não descontou':'';}
-function cxHtmlCancCx(pl,tr){var L=pl.canc||[],h='';if(!L.length&&!(CX.d.chefe&&!tr))return '';
-  h+='<div>';L.forEach(function(c){var e=cxCancEst(c);h+='<div class="cxCnL"><span>🚫 Venda '+esc(c.n)+' · '+cxFNome(c.f)+' · '+esc(c.mot)+'<small>'+esc(c.por)+' em '+esc(String(c.em).substr(0,16))+' · '+(c.pl?'já cancelada no Plenus':'falta cancelar no Plenus')+(e?' · '+e:'')+'</small></span><span style="white-space:nowrap"><b>'+cxM(c.v)+'</b>'+(CX.d.chefe&&!tr?' <button class="cxLink lar" onclick="cxCancApaga(\''+c.id+'\')">apagar</button>':'')+'</span></div>';});
+function cxHtmlCancCx(pl,tr){var L=pl.canc||[],T=pl.troca||[],h='';if(!L.length&&!T.length&&!(CX.d.chefe&&!tr))return '';
+  h+='<div>';T.forEach(function(c){h+='<div class="cxCnL"><span>💵 Venda '+esc(c.n)+' · lançada como '+cxFNome(c.f)+' · paga em dinheiro<small>'+esc(c.por)+' em '+esc(String(c.em).substr(0,16))+(c.est!=='desc'?' · '+cxCancEst(c):'')+'</small></span><span style="white-space:nowrap"><b>'+cxM(c.v)+'</b>'+(CX.d.chefe&&!tr?' <button class="cxLink lar" onclick="cxDinDesfaz(\''+c.id+'\')">desfazer</button>':'')+'</span></div>';});L.forEach(function(c){var e=cxCancEst(c);h+='<div class="cxCnL"><span>🚫 Venda '+esc(c.n)+' · '+cxFNome(c.f)+' · '+esc(c.mot)+'<small>'+esc(c.por)+' em '+esc(String(c.em).substr(0,16))+' · '+(c.pl?'já cancelada no Plenus':'falta cancelar no Plenus')+(e?' · '+e:'')+'</small></span><span style="white-space:nowrap"><b>'+cxM(c.v)+'</b>'+(CX.d.chefe&&!tr?' <button class="cxLink lar" onclick="cxCancApaga(\''+c.id+'\')">apagar</button>':'')+'</span></div>';});
   if(CX.d.chefe&&!tr&&!(CX.cn&&CX.cn.cx===CX.cx))h+='<button class="cxLink" onclick="cxCancNovo('+CX.cx+',\'pos\')">+ venda cancelada depois</button>';
   return h+'</div>';}
 function cxHtmlCancPend(){var L=CX.d.chefe?(CX.d.cancPend||[]):[];if(!L.length)return '';
