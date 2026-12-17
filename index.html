@@ -4032,10 +4032,12 @@ function gcRender(){
       var gcAv=gcJa?'⚠️ <b>Já pedido para '+esc(gcJa.para)+'</b>'+(gcJa.pedEm&&gcJa.pedEm!=='agora'?' em '+esc(String(gcJa.pedEm).slice(0,5))+' às '+esc(String(gcJa.pedEm).slice(11,16)):' agora há pouco')+' — ainda não contou.':(gcDc?'⚠️ <b>Já contado'+(gcDc.contPor?' por '+esc(gcDc.contPor):'')+'</b>'+(gcDc.contEm?' em '+esc(String(gcDc.contEm).slice(0,5)):'')+' — está em A DECIDIR esperando você.':'');
       d.innerHTML='<div class="v9Box">'+(gcAv?'<div style="background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:14px;line-height:1.35">'+gcAv+'</div>':'')+'<div class="v9D">'+esc(p.desc)+'</div><div class="v9M">SKU '+esc(p.sku)+(p.local?' · 📍 '+esc(p.local):'')+(p.rep?' · repõe: '+esc(p.rep):'')+'</div>'
         +'<div class="gcNums"><div>SALDO NO SISTEMA<b>'+(p._load?'…':(p.saldo==null?'—':gcNum(p.saldo)))+'</b><small>arquivo '+esc(p.saldoEm||'')+'</small></div><div>VENDE POR DIA<b>'+(p._load?'…':(p.media===''||p.media==null?'—':gcNum(p.media)))+'</b><small>média</small></div></div>'
-        +'<div class="v9Lbl">QUEM CONTA</div><div class="v9Chips" id="gcPes"></div>'
-        +'<div class="v9Lbl">MOTIVO (opcional)</div><input type="text" id="gcMot" placeholder="ex.: saldo estranho, sumiu da gôndola">'
-        +'<button class="btn ok" id="gcPed">'+(gcJa||gcDc?'PEDIR DE NOVO MESMO ASSIM':'PEDIR CONTAGEM')+'</button><button class="btn cancel" onclick="gcProd=null;gcAbrirK=0;gcRender()">CANCELAR</button></div>';
+        +'<div class="v9Lbl">QUEM CONTA OU VÊ</div><div class="v9Chips" id="gcPes"></div>'
+        +'<div class="v9Lbl">MOTIVO OU RECADO (opcional)</div><input type="text" id="gcMot" maxlength="120" placeholder="ex.: saldo estranho, chegou dia 12 e não vendeu">'
+        +'<button class="btn ok" id="gcPed">'+(gcJa||gcDc?'PEDIR DE NOVO MESMO ASSIM':'PEDIR CONTAGEM')+'</button><button class="btn" id="gcVer" style="background:#0e7490;color:#fff;margin-top:8px">👀 SÓ VER SE TEM NA LOJA</button><div class="v9M" style="text-align:center;margin:4px 0 8px">sem contar: a pessoa só responde se tem na área de venda</div><button class="btn cancel" onclick="gcProd=null;gcAbrirK=0;gcRender()">CANCELAR</button></div>';
       var pe=$('gcPes');(p.pessoas||[]).forEach(function(n,i){var b=document.createElement('button');b.type='button';b.textContent=n+(i===0&&p.rep&&p.rep.indexOf(n)>=0?' (repositora)':'');b.className=gcPara===n?'on':'';b.onclick=function(){gcPara=n;gcParaToque=true;vibra();pe.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});};pe.appendChild(b);});
+      $('gcVer').onclick=function(){if(!gcPara){toast('Escolha quem vai ver','err');return;}if(!p.sku){toast('Aguarde, carregando o produto…','err');return;}var bv=this,pv={sku:p.sku,para:gcPara,recado:$('gcMot').value};bv.disabled=true;bv.textContent='Pedindo…'; // v254: só ver se tem na loja (aba Achar da pessoa)
+        v9Api({acao:'acharPedir',sku:pv.sku,para:pv.para,recado:pv.recado},function(){toast('Pedido para '+pv.para+' ver na loja','ok');vibra();gcProd=null;gcAbrirK=0;gcRender();},function(){bv.disabled=false;bv.textContent='👀 SÓ VER SE TEM NA LOJA';});};
       $('gcPed').onclick=function(){if(!gcPara){toast('Escolha quem vai contar','err');return;}if(!p.sku){toast('Aguarde, carregando o produto…','err');return;} // v119.2: pede na hora e grava em segundo plano
         var ped={sku:p.sku,desc:p.desc,para:gcPara,motivo:$('gcMot').value};gcProd=null;gcAbrirK=0;gcC=gcC||{aguard:[],decidir:[],hist:[],totMes:0};
         if(gcJa){var mud=gcJa.para!==ped.para;gcJa.para=ped.para;gcRender();toast(mud?'Passado para '+ped.para:'Lembrete enviado para '+ped.para,'ok');vibra();} // v167: não cria pedido em dobro — passa para a outra pessoa ou só lembra
@@ -4084,7 +4086,7 @@ var vfC=null,vfRes={},vfOutra={},vfAchar={};
 // v119.7: 🔎 ACHAR NA LOJA — produto parado que ia virar rebaixa: a repositora precisa achar antes
 var alC=null,alEd={};
 function alCarregar(){v9Api({acao:'acharLista'},function(r){alC=r;var npA=((r&&r.itens)||[]).filter(function(i){return i.status==='PENDENTE';}).length;if($('valTabAL'))$('valTabAL').textContent='🔎 Achar'+(npA?' ('+npA+')':'');if($('tVAL').classList.contains('on')&&valAba==='AL')renderVAL();},function(){if(!alC){alC={itens:[]};renderVAL();}});}
-function alResp(it,x,b){if(b)b.disabled=true;x.acao='acharResp';x.id=it.id;v9Otim(b?b.closest('.v9Box'):null,x,x.achou==='S'?'✅ Salvo! Obrigado':'Registrado — o Celio vai ver',function(){delete alEd[it.id];alCarregar();});}
+function alResp(it,x,b){if(b)b.disabled=true;x.acao='acharResp';x.id=it.id;v9Otim(b?b.closest('.v9Box'):null,x,x.onde?'✅ Resposta enviada ao Celio':x.achou==='S'?'✅ Salvo! Obrigado':'Registrado — o Celio vai ver',function(){delete alEd[it.id];alCarregar();});}
 function alRender(box){
   $('valTit').textContent='🔎 Achar na loja';$('valProg').textContent='';
   $('valDica').innerHTML='Produtos <b>parados no sistema</b>. Vá até o local e diga se o produto <b>está na loja</b>.';
@@ -4093,7 +4095,8 @@ function alRender(box){
   $('valTabAL').textContent='🔎 Achar'+(np?' ('+np+')':'');
   if(!its.length){box.innerHTML='<p class="dica" style="font-size:16px;margin-top:16px">Nenhum produto para achar. 👍</p>';return;}
   // v121.3: pendentes separados por repositora (quem vê tudo) e por corredor; respondidos no fim (Celio 15/11)
-  var L=$('valLista'),pend=its.filter(function(i){return i.status==='PENDENTE';}),feit=its.filter(function(i){return i.status!=='PENDENTE';});
+  var L=$('valLista'),pendT=its.filter(function(i){return i.status==='PENDENTE';}),pver=pendT.filter(alVer),pend=pendT.filter(function(i){return !alVer(i);}),feit=its.filter(function(i){return i.status!=='PENDENTE';});
+  if(pver.length){var hv=document.createElement('div');hv.className='grp';hv.style.cssText='background:#cffafe;color:#155e75';hv.textContent='👀 O CELIO QUER SABER SE TEM ('+pver.length+')';L.appendChild(hv);pver.forEach(function(it){L.appendChild(alCard(it));});} // v254
   var cmp=function(x,y){return String(x.local||'~').localeCompare(String(y.local||'~'))||String(x.desc).localeCompare(String(y.desc));};
   var grupos={},ordem=[];pend.forEach(function(i){var g=alC.tudo?String(i.quem||'Ney').toUpperCase():'';if(!grupos[g]){grupos[g]=[];ordem.push(g);}grupos[g].push(i);});ordem.sort();
   ordem.forEach(function(g){var lista=grupos[g].sort(cmp),host=L;
@@ -4106,7 +4109,14 @@ function alRender(box){
 }
 // v179: pedido que não é de "sem venda" (ex.: URGENTE WHEY) = conferir com urgência
 function alUrg(it){var t=semAc(String(it.tipo||'')).toUpperCase().trim();return !!t&&t.indexOf('SEM VENDA')<0&&t!=='ALERTA';}
-function alCard(it){
+function alVer(it){return String(it.tipo||'').indexOf('VER NA LOJA')===0;} // v254: pedido do Celio só para saber se tem na loja
+var AL_VER={'NA AREA DE VENDA':'✅ Tem na área de venda','SO NO DEPOSITO':'📦 Só no depósito','NAO ACHOU':'🚫 Não achei'};
+function alCardVer(it){var d=document.createElement('div'),rec=String(it.tipo).slice(11).replace(/^:\s*/,'');d.className='v9Box vf'+(it.status==='PENDENTE'?'':' feito');
+    var h='<div class="v9D">'+esc(it.desc)+'</div><div class="v9M">'+(it.local?'📍 '+esc(it.local)+' · ':'')+'SKU '+esc(it.sku)+(alC.tudo&&it.quem?' · 👩 '+esc(it.quem):'')+'</div>';
+    if(it.status!=='PENDENTE')h+='<div class="vfR '+(it.status==='NAO ACHOU'?'er':'ok')+'">'+esc(AL_VER[it.status]||it.status)+' — resposta enviada ao Celio</div>';
+    else h+='<div class="alAv" style="background:#ecfeff;color:#155e75">👀 O Celio quer saber se este produto está na loja. <b>Não precisa contar.</b>'+(rec?'<br>Recado: '+esc(rec):'')+'</div><div class="vfQ">Onde você achou?</div><div class="alBt" style="flex-direction:column"><button type="button" class="s" data-o="AREA">✅ TEM NA ÁREA DE VENDA</button><button type="button" data-o="DEPOSITO" style="background:#fff;border-color:#c2410c;color:#c2410c">📦 SÓ NO DEPÓSITO</button><button type="button" class="n" data-o="NAO">🚫 NÃO ACHEI</button></div>';
+    d.innerHTML=h;d.querySelectorAll('.alBt button').forEach(function(b){b.onclick=function(){if(b.dataset.o==='NAO'&&!confirm('Não achou mesmo? Procure também no depósito antes de confirmar.'))return;alResp(it,{onde:b.dataset.o},b);};});return d;}
+function alCard(it){if(alVer(it))return alCardVer(it);
     var d=document.createElement('div'),e=alEd[it.id];d.className='v9Box vf'+(it.status==='PENDENTE'?'':' feito');
     var h='<div class="v9D">'+esc(it.desc)+'</div><div class="v9M">'+(it.local?'📍 '+esc(it.local)+' · ':'')+'SKU '+esc(it.sku)+(alC.tudo&&it.quem?' · 👩 '+esc(it.quem):'')+'</div>';
     if(it.status!=='PENDENTE')h+='<div class="vfR '+(it.status==='ACHOU'?'ok':'er')+'">'+(it.status==='ACHOU'?'✅ Achado — '+esc(it.total)+' un · val. '+esc(vfCurta(it.validade)):'🚫 Não achado — o Celio vai ver')+'</div>';
@@ -4294,7 +4304,7 @@ function agdDetalhe(o){
 // v113: 🗂️ DECISÕES (Gestão, só o Celio) — Rebaixas, Produto novo (NF), Contagem, Código de barras
 var decFase='R',decCorr={},decFoco=null; // v127: Respondidas / Ajustadas + Corrigir resposta
 var decC=null,decAba='A',decFil='TODOS',decAb=null,decSel={},decBusca={},decGrmPara={}; // v118
-var DEC_TIPOS={REBAIXA:['🏷️','Rebaixas'],PRODUTO_NOVO:['🧾','Produto novo'],CONTAGEM:['📦','Contagem'],CODIGO:['🔢','Código'],FATURAMENTO:['💲','Faturamento'],CONSUMO:['📦','Consumo']};var decFatDias={}; // v172
+var DEC_TIPOS={REBAIXA:['🏷️','Rebaixas'],PRODUTO_NOVO:['🧾','Produto novo'],CONTAGEM:['📦','Contagem'],CODIGO:['🔢','Código'],FATURAMENTO:['💲','Faturamento'],CONSUMO:['📦','Consumo'],VER_LOJA:['👀','Ver na loja']};var decFatDias={}; // v172
 var decCx={},decCons={},CONS_MOT={NAO_CADASTRADO:'❓ Produto não cadastrado: o código bipado não está no cadastro.',PESO_MINIMO:'⚖️ Peso abaixo do mínimo (menos de 0,010 kg). Pode ser erro de balança ou de digitação.',DUPLICADO:'👯 Lançamento duplicado: mesmo produto e quantidade, pela mesma pessoa, no mesmo minuto.',PACOTE_DOCE:'🍬 Pacote de doce fora da lista de permitidos.',UNIDADE:'📐 Unidade estranha para este produto.'},CONS_RESP={LANCAR:'Lançar assim',CORRIGIR:'Corrigir e lançar',DESCARTAR:'Descartar',LIBERAR_SEMPRE:'Sempre liberar esse pacote'}; // v208: 📦 baixas de consumo com dúvida
 function consQt(v){return v==null||v===''?'':String(v).replace('.',',');}
 function consResp(o){var d=o.det||{},t=CONS_RESP[o.decisao]||o.decisao;if(o.decisao==='CORRIGIR')t+=' · '+(d.skuNovo?'SKU '+d.skuNovo+' '+(d.descNova||'')+' · ':'')+consQt(d.qtdNova)+' '+(d.unNova||d.un||'');return t;}
@@ -4324,7 +4334,7 @@ function decRender(){
     its2.forEach(function(o){var d=o.det||{},li=document.createElement('li'),aj=o.fase==='AJUSTADA';
       var st=aj?'<span class="v9Tag ok">'+esc(o.status==='EXECUTADA'?'✓ feito'+(o.exec?' '+String(o.exec).slice(0,5):''):(o.motivo||'✓ feito'))+'</span>':(o.status==='A EXECUTAR'?'<span class="v9Tag" style="background:#fef3c7;color:#92400e">⏳ o Claude vai fazer no Plenus</span>':'<span class="v9Tag rsp">📝 respondida — ainda não ajustada</span>');
       var cr=d.corrigida?'<div class="decCorrL">✏️ corrigida em '+esc(String(d.corrigida.em||'').slice(0,16))+' — antes: '+esc(d.corrigida.de)+' ('+esc(String(d.corrigida.deEm||'').slice(0,16))+')</div>':'';
-      li.innerHTML='<div class="v9D">'+(DEC_TIPOS[o.tipo]||['•'])[0]+' '+esc(d.prod||d.desc||o.chave.split('|').slice(-2,-1)[0]||'')+'</div><div class="decResp">Sua resposta: <b>'+esc(o.tipo==='CONSUMO'?consResp(o):o.decisao)+(d.preco?' · R$ '+Number(d.preco).toFixed(2).replace('.',','):'')+(d.cx?' · caixinha R$ '+Number(d.cx.preco).toFixed(2).replace('.',','):'')+'</b>'+(d.sku&&o.tipo==='PRODUTO_NOVO'?' · '+esc(d.sku+' '+(d.desc||'')):'')+'</div><div class="v9M">🕑 '+esc(String(o.em).slice(0,16))+(o.obs&&!/^CORRIGIDA/.test(o.obs)?' · '+esc(o.obs):'')+'</div>'+cr+st
+      li.innerHTML='<div class="v9D">'+(DEC_TIPOS[o.tipo]||['•'])[0]+' '+esc(d.prod||d.desc||o.chave.split('|').slice(-2,-1)[0]||'')+'</div><div class="decResp">Sua resposta: <b>'+esc(o.tipo==='CONSUMO'?consResp(o):o.tipo==='VER_LOJA'?(o.decisao==='CONTAGEM'?'Pedir contagem'+(d.contPara?' para '+d.contPara:''):'Ok, ciente'):o.decisao)+(d.preco?' · R$ '+Number(d.preco).toFixed(2).replace('.',','):'')+(d.cx?' · caixinha R$ '+Number(d.cx.preco).toFixed(2).replace('.',','):'')+'</b>'+(d.sku&&o.tipo==='PRODUTO_NOVO'?' · '+esc(d.sku+' '+(d.desc||'')):'')+'</div><div class="v9M">🕑 '+esc(String(o.em).slice(0,16))+(o.obs&&!/^CORRIGIDA/.test(o.obs)?' · '+esc(o.obs):'')+'</div>'+cr+st
         +(o.pode&&!aj?'<button type="button" class="decUndo decCorr" data-k="'+esc(o.chave)+'" data-de="'+esc(o.decisao+(d.preco?' R$ '+Number(d.preco).toFixed(2).replace('.',','):''))+'" data-em="'+esc(String(o.em).slice(0,16))+'">✏️ Corrigir resposta</button>':(!aj&&o.motivo?'<div class="v9M">'+esc(o.motivo)+'</div>':''));ul.appendChild(li);});
     box.appendChild(ul);decCorrLiga(ul);return;}
   if(decFoco){its=its.slice().sort(function(a,b){return (b.chave===decFoco)-(a.chave===decFoco);});} // v127: o cartão em correção vem primeiro
@@ -4408,6 +4418,14 @@ function decCard(o){
     if(decSel[k]==='ESPERAR'){var fd=decFatDias[k]||7;h+='<div class="decLb">Voltar para mim em</div><div class="decDias">'+[1,3,7,15].map(function(n){return '<button type="button" data-fd="'+n+'"'+(fd===n?' class="on"':'')+'>'+n+(n>1?' dias':' dia')+'</button>';}).join('')+'</div>';}
     h+='<div class="decLb">Observação (opcional)</div><input class="decIn decObs" type="text" placeholder="ex.: igualar ao concorrente na semana que vem">';
     h+=decSel[k]==='ESPERAR'?'<button type="button" class="btn decGo" style="background:#d97706;color:#fff">⏸️ NÃO FATURAR AGORA</button><div class="decRod">o preço fica como está e o cartão volta para você</div>':decSel[k]==='RESOLVIDO'?'<button type="button" class="btn ok decGo" style="background:#047857">✅ FECHAR SEM FATURAR</button><div class="decRod">o cartão sai da lista e nada é faturado · o preço fica como está</div>':'<button type="button" class="btn ok decGo" style="background:#be185d">✅ DECIDIR PREÇO</button><div class="decRod">o Claude fatura só este item na Rodada da noite · o resto da nota já foi faturado</div>';
+  }else if(o.tipo==='VER_LOJA'){ // v254: resposta do pedido "só ver se tem na loja"
+    var vr={AREA:['✅ Tem na área de venda','#dcfce7','#166534'],DEPOSITO:['📦 Só no depósito','#ffedd5','#9a3412'],NAO:['🚫 Não achou','#fee2e2','#b91c1c']}[o.resp]||[o.resp,'#f3f4f6','#374151'];
+    h+='<div class="decTop" style="color:#0e7490">👀 você pediu para ver na loja'+(o.pedEm?' · '+esc(String(o.pedEm).slice(0,5)):'')+'</div><div class="decNm">'+esc(o.prod)+'</div><div>'+decPill('SKU '+esc(o.sku))+(o.local?decPill('📍 '+esc(o.local)):'')+(o.saldo!==''?decPill('sistema '+esc(String(o.saldo).replace('.',','))):'')+'</div>'
+     +'<div class="decAl" style="background:'+vr[1]+';color:'+vr[2]+'"><b>'+vr[0]+'</b> — '+esc(o.por)+', '+esc(String(o.em).slice(0,5))+' às '+esc(String(o.em).slice(11,16))+'</div>'+(o.recado?'<div class="decRod" style="text-align:left">Seu recado: '+esc(o.recado)+'</div>':'');
+    var vo=[['CIENTE','Ok, ciente','só tira o cartão da lista'],['CONTAGEM','Pedir contagem','pede para '+o.por+' contar área de venda + estoque']];
+    if(!decSel[k]||!vo.some(function(x){return x[0]===decSel[k];}))decSel[k]='CIENTE';
+    h+='<div class="decLb">O que fazer?</div>';vo.forEach(function(x){h+='<div class="decOp'+(decSel[k]===x[0]?' on':'')+'" data-op="'+x[0]+'">'+(decSel[k]===x[0]?'◉':'○')+' <b>'+esc(x[1])+'</b><br><small>'+esc(x[2])+'</small></div>';});
+    h+='<button type="button" class="btn ok decGo" style="background:#0e7490">'+(decSel[k]==='CONTAGEM'?'📦 PEDIR CONTAGEM':'✅ OK, CIENTE')+'</button>';
   }else if(o.tipo==='CONSUMO'){ // v208: baixa de consumo com dúvida (modelo aprovado em 05/12/2026)
     var sc=o.motivo==='NAO_CADASTRADO',cs=decCons[k]||(decCons[k]={q:consQt(o.qtd),s:'',nm:'',er:0});
     h+='<div class="decTop" style="color:#c2410c">📦 baixa de consumo com dúvida'+(o.cons?' · '+esc(o.cons):'')+'</div><div class="decNm">'+(o.prod?esc(o.prod):'Código bipado: '+esc(o.codigo||'—'))+'</div>'
