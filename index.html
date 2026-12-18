@@ -2856,6 +2856,7 @@ function hfrTodos(i){return (i._mem||[]).concat([i]);}
 function hfrPend(i){return hfrTodos(i).some(function(a){return a.status==='PENDENTE';});}
 function hfrConfd(i){return hfrTodos(i).every(function(a){return a.status==='CONFERIDO';});}
 function hfrDiv(i){return hfrTodos(i).some(function(a){return a.diverg;});}
+function hfrMais(i){var t=0,u='';hfrTodos(i).forEach(function(a){var n=hfrNotas().filter(function(x){return x.idNf===a._nf;})[0],ex=(n&&n.nf&&n.nf.extras)||[];ex.forEach(function(x){if(String(x.obs||'').indexOf('A MAIS QUE A NOTA')===0&&String(x.sku)===String(a.sku)){t+=Number(x.qtd)||0;u=String(x.un||'').toLowerCase();}});});return t>0?hfrFmt(t)+(u==='cx'?' cx':'')+' a mais que a nota':'';} // v255
 function hfrDia(d){var p=String(d||'').split('/');if(p.length!==3)return NaN;return Math.round(new Date(+p[2],+p[1]-1,+p[0]).getTime()/86400000);}
 function hfrOutrasIds(){var nf=confNF.nf,f=semAc(nf.forn||'').toUpperCase().trim(),d0=hfrDia(nf.emissao);if(!confCache||!confCache.pendentes||isNaN(d0))return [];return confCache.pendentes.filter(function(o){return o.idNf!==confNF.idNf&&o.status!=='CONCLUIDA'&&!hfrConc[o.idNf]&&semAc(o.forn||'').toUpperCase().trim()===f&&Math.abs(hfrDia(o.emissao)-d0)<=2;}).map(function(o){return o.idNf;});}
 function hfrGrupoDireto(l){ // grupo da lista de notas -> nota principal para abrir direto (só quando TODAS as notas do grupo se juntam)
@@ -2941,7 +2942,7 @@ function hfrLinha(i){
     return '<div class="hfrR esp'+(i.status==='PENDENTE'?'':' fe')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+esc(stx)+(mot?' · '+esc(mot):'')+'</small></div><div class="hfrC"><button type="button" class="hfrAb" data-a="o">ABRIR</button></div></div></div>';
   }
   var s=hfrSt[i.idItem],t=hfrTipo(i),on=hfrTem(i,s),suj=hfrSujo(i),un=hfrUn(i);
-  var marca=s.rec===1?'<em class="rc">NÃO CONFERE — conte de novo</em>':(!suj&&hfrConfd(i)?(hfrDiv(i)?'<em class="dv">não confere · o Celio decide</em>':'<em class="okm">✓ conferido</em>'):'');
+  var marca=s.rec===1?'<em class="rc">NÃO CONFERE — conte de novo</em>':(!suj&&hfrConfd(i)?(hfrDiv(i)?'<em class="dv">não confere · o Celio decide</em>':'<em class="okm">✓ conferido'+(hfrMais(i)?' · vieram '+hfrMais(i):'')+'</em>'):'');
   var ctr='';
   if(t==='k')ctr='';
   else if(hfrMeia(i)==='SO')ctr='<button type="button" class="hfrMe'+(s.n>0?' on':'')+'" data-a="so">'+(s.n>0?'✓ ':'')+'½ '+esc(un)+'</button>';
@@ -2968,7 +2969,8 @@ function hfrRender(){
   var recs=its.filter(function(i){var s=hfrSt[i.idItem];return s&&s.rec===1;});
   hfrDup={};its.forEach(function(i){if(!i.combo){var nm=hfrNome(i);hfrDup[nm]=(hfrDup[nm]||0)+1;}});
   var h=(multi?'<div class="hfrMu">🚚 Recebendo junto '+notas.length+' notas: '+notas.map(function(n){return 'NF '+esc(n.nf.nf)+(n.nf.bonif?' 🎁':'');}).join(' · ')+'</div>':'')+'<div class="hfrTop"><div><small>já desceu</small><b id="hfrVol">'+hfrFmt(hfrVolumes())+' volumes</b></div><div class="hfrU">'+(hfrUlt?'último: <b>'+esc(hfrUlt.txt)+'</b><br><button type="button" data-a="undo">↩ desfazer</button>':'<span>toque em + conforme for descendo</span>')+'</div></div>';
-  if(recs.length)h+='<div class="hfrAv">⚠ Não confere com a nota: <b>'+recs.map(function(i){return esc(hfrNome(i));}).join(', ')+'</b>. Conte de novo com calma, corrija se precisar e toque em CONFERIR outra vez. Se tiver certeza, é só conferir de novo que segue para o Celio decidir.</div>';
+  if(nf.status!=='CONCLUIDA')h+='<button type="button" class="hfrAnt" data-a="ex" style="margin:0 0 8px">➕ veio produto que não está na nota</button>'; // v255: atalho no topo (o bloco completo continua no fim da tela)
+  if(recs.length)h+='<div class="hfrAv">⚠ Não confere com a nota: <b>'+recs.map(function(i){return esc(hfrNome(i));}).join(', ')+'</b>. Conte de novo com calma, corrija se precisar e toque em CONFERIR outra vez. Se tiver certeza, é só conferir de novo: se veio a mais, o app registra sozinho como "veio a mais"; se faltou, segue para o Celio decidir.</div>';
   h+='<div class="hfrLs">'+its.map(hfrLinha).join('')+'</div>';
   if(hfrZero){
     var zs=its.filter(function(i){var s=hfrSt[i.idItem];return s&&hfrPend(i)&&!hfrTem(i,s);});
@@ -2991,6 +2993,7 @@ function hfrMuda(i,n,txt){var s=hfrSt[i.idItem];if(n<0)n=0;n=Math.round(n*1000)/
 function hfrClique(e){
   var el=e.target;while(el&&el!==this&&!(el.getAttribute&&el.getAttribute('data-a')))el=el.parentNode;if(!el||el===this||hfrBusy)return;
   var a=el.getAttribute('data-a'),i=hfrItem(el),s=i&&hfrSt[i.idItem];
+  if(a==='ex'){vibra();abrirExtra();return;}
   if(a==='undo'){if(hfrUlt&&hfrSt[hfrUlt.id]){hfrSt[hfrUlt.id].n=hfrUlt.ant;hfrUlt=null;hfrGuarda();vibra();hfrRender();}return;}
   if(a==='ant'){hfrOff[confNF.idNf]=1;vibra();renderConfNF();window.scrollTo(0,0);return;}
   if(a==='conf'){hfrConferir(false);return;}
@@ -3055,14 +3058,14 @@ function hfrConferir(zerosNaoVieram){
   hfrZero=false;
   if(!fila.length){hfrRender();return;}
   hfrBusy=true;hfrUlt=null;vibra();
-  var idNf=confNF.idNf,tot=fila.length,rec=0,falhou='',bt=$('hfrOk'),mexeu={};
+  var idNf=confNF.idNf,tot=fila.length,rec=0,falhou='',bt=$('hfrOk'),mexeu={},sobrou255=[];
   var fim=function(){
     hfrBusy=false;hfrGuarda();
     if(!confNF||confNF.idNf!==idNf)return;
     hfrNotas().forEach(function(n){if(mexeu[n.idNf]&&n.nf&&n.nf.status==='PENDENTE')n.nf.status='EM CONFERENCIA';});$('confRes').innerHTML='';renderConfNF();
     if(falhou){toast(falhou,'err');return;}
     if(rec){vibra();toast('Não confere — conte de novo '+(rec>1?'os produtos marcados':'o produto marcado'),'err');window.scrollTo(0,0);return;}
-    toast('Gravado','ok');
+    toast(sobrou255.length?'Gravado · veio a mais: '+sobrou255.join('; ')+' — o Celio foi avisado':'Gravado','ok');
     if(hfrNotas().length>1){try{$('hfrCn').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
     else if($('btConcluir').style.display==='block')concluirConf();
   };
@@ -3079,7 +3082,7 @@ function hfrConferir(zerosNaoVieram){
       }
       var a=alvos[k],ult=k===alvos.length-1,lote=null,p;
       if(x.nv)p={acao:'salvarConfItem',idNf:a._nf||idNf,idItem:a.idItem,naoVeio:'NAO VEIO',motivo:'não desceu',token:token,quem:quem};
-      else{lote=junto?hfrLote(a,{n:resto,kg:'',op:'',bdj:'',cod:'',codSt:''}):hfrLote(i,s);p={acao:'salvarConfItem',idNf:a._nf||idNf,idItem:a.idItem,lotes:[lote],token:token,quem:quem,tentativa:tent,parcial:''};if(junto&&!ult)p.teto=1;}
+      else{lote=junto?hfrLote(a,{n:resto,kg:'',op:'',bdj:'',cod:'',codSt:''}):hfrLote(i,s);p={acao:'salvarConfItem',idNf:a._nf||idNf,idItem:a.idItem,lotes:[lote],token:token,quem:quem,tentativa:tent,parcial:''};if(junto&&!ult)p.teto=1;if(!junto&&tent>=2)p.sobraExtra=1;} // v255: recontou e veio a mais -> a nota fecha e o excesso vira 'veio a mais'
       api(p).then(function(r){
         if(r&&r.ok){
           mexeu[a._nf||idNf]=1;
@@ -3087,6 +3090,7 @@ function hfrConferir(zerosNaoVieram){
           else{
             var sob=junto&&!ult?(Number(r.sobra)||0):0,usado=junto?Math.round((resto-sob)*1000)/1000:lote.qtdDig;
             a.status='CONFERIDO';a.diverg=r.confere===false;if(r.confere===false)ruim=true;a.faltaQtd=0;a.faltaTipo='';
+            if(r.extras){var nx255=hfrNotas().filter(function(n){return n.idNf===(a._nf||idNf);})[0];if(nx255&&nx255.nf)nx255.nf.extras=r.extras;}if(r.extraSobra>0){usado=Math.round((Number(usado)-Number(r.extraSobra))*1000)/1000;if(lote.qtdEmb!==''&&lote.qtdEmb!=null&&Number(lote.qtdEmb)===Number(lote.qtdDig))lote.qtdEmb=usado;sobrou255.push(hfrNome(i)+': '+hfrFmt(r.extraSobra)+' a mais');}
             a.lotes=[{forma:lote.forma,qtdDig:usado,fator:lote.fator===''?null:lote.fator,qtd:r.total,validade:'SEM VALIDADE',quem:quem,pecas:lote.pecas===''?null:lote.pecas,emb:lote.emb,qtdEmb:lote.qtdEmb===''?null:lote.qtdEmb,codLido:lote.codLido,codStatus:lote.codStatus,autorizou:''}];
             resto=sob;
           }
