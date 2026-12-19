@@ -4755,7 +4755,7 @@ function cxConcIt(x,notas,f){
   return h+'</div>';}
 function cxHtmlConc(){
   var d=CX.d,c=CX.cc,h='<div class="ccPagina">';
-  h+='<div class="cxBox"><div class="cxDiaNav"><b>Conciliação · '+cxDS(d.dia)+'</b><button class="cxBt m sec" onclick="cxVoltar()">Voltar aos caixas</button></div>';
+  h+='<div class="cxBox"><div class="cxDiaNav"><button class="cxAr" aria-label="Dia anterior" onclick="cxConcMv(-1)"'+(CX.ccOcup?' disabled':'')+'>‹</button><b style="text-align:center">Conciliação · '+cxDS(d.dia)+'</b><button class="cxAr" aria-label="Próximo dia" onclick="cxConcMv(1)"'+(d.dia===d.hoje||CX.ccOcup?' disabled':'')+'>›</button></div><button class="cxBt m sec" style="margin-top:8px" onclick="cxVoltar()">Voltar aos caixas</button>'; // v259: setas para trocar o dia sem sair da conciliação
   if(!c){h+='<span class="cxSub">Carregando…</span></div></div>';return h;}
   var R=c.res?c.res.resumo:null;
   if(!c.plenus)h+='<div class="cxAl">Ainda não há valores do Plenus para este dia. Dá para anexar os extratos, mas só há o que comparar depois que o Plenus entrar.</div>';
@@ -4778,7 +4778,7 @@ function cxHtmlConc(){
   h+='<div class="cxBox"><h3>Arquivos do dia</h3><div>';
   var tem={},n=0;c.arqs.forEach(function(a){tem[a.tipo]=a;});
   CC_ESP.map(function(e){return e[0];}).concat(c.arqs.map(function(a){return a.tipo;}).filter(function(t){return !CC_ESP.some(function(e){return e[0]===t;});})).forEach(function(t){var a=tem[t],rot=a?a.rot:CC_ESP.filter(function(e){return e[0]===t;})[0][1];
-    h+='<div class="ccArq'+(n++?'':' p1')+'"><span><b>'+esc(rot)+'</b><small>'+(a?esc(a.nome)+' · '+a.n+(a.n===1?' lançamento':' lançamentos')+' do dia · '+esc(a.por)+' '+esc(String(a.em).substr(0,16)):'ainda não anexado')+'</small></span><span class="ccSelo '+(a?'ok':'cz')+'" style="flex:none">'+(a?'Anexado':'Falta')+'</span></div>';});
+    h+='<div class="ccArq'+(n++?'':' p1')+'"><span><b>'+esc(rot)+'</b><small>'+(a?esc(a.nome)+' · '+(a.n?a.n+(a.n===1?' lançamento':' lançamentos')+' do dia':'sem vendas neste dia')+' · '+esc(a.por)+' '+esc(String(a.em).substr(0,16)):'ainda não anexado')+'</small></span><span class="ccSelo '+(a?'ok':'cz')+'" style="flex:none">'+(a?'Anexado':'Falta')+'</span></div>';});
   h+='</div>';
   if(CX.ccOcup)h+='<div class="cxOk" role="status">'+esc(CX.ccOcup)+'</div>';
   h+='<button class="cxBt" onclick="cxConcPasta()"'+(CX.ccOcup?' disabled':'')+'>Conciliar</button>';
@@ -4809,6 +4809,7 @@ function cxHtmlConc(){
     if(ab&&o.it){o.it.forEach(function(x){h+=cxConcIt(x,c.notas,o.f);});if(o.corte)h+='<div class="ccIt"><span></span><span><small>Lista resumida: as vendas que bateram não aparecem aqui.</small></span><span></span></div>';}
     h+='</div>';});
   return h+'</div>';}
+function cxConcMv(n){cxFlush();var dt=new Date(cxData(CX.d.dia).getTime()+n*86400000+3600000);CX.cx=0;CX.plEd=null;CX.cc=null;CX.ccAb={};CX.ccG={};CX.ccRel=null;CX.ccOcup='';CX.cn=null;cxPinta();cxCarrega(cxBr(dt),function(){if(CX.v==='conc'){window.scrollTo(0,0);cxConcCarrega();}});} // v259
 function cxDiaMv(n){cxFlush();if(CX.v==='conc')CX.v='ini';var dt=new Date(cxData(CX.d.dia).getTime()+n*86400000+3600000);CX.cx=0;CX.plEd=null;cxCarrega(cxBr(dt));}
 function cxOp(c,turno,k){var t=cxTs(c)[turno-1],n=CX.d.ops[k];if(CX_DUPLA[c]){var L=cxOpsDe(t.op),i=L.indexOf(n);if(i>=0)L.splice(i,1);else{if(L.length>=2){toast('No máximo 2 operadoras neste caixa','err');return;}L.push(n);}t.op=L.join(' + ');}else t.op=t.op===n?'':n;cxPinta();v9Api({acao:'cxSalvar',dia:CX.d.dia,cx:c,turno:turno,op:t.op},function(){},function(){cxCarrega(CX.d.dia);});}
 function cxTurnoAdd(c){v9Api({acao:'cxTurno',op:'ADD',dia:CX.d.dia,cx:c},function(){cxCarrega(CX.d.dia);});}
