@@ -1261,7 +1261,7 @@ function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type'
 function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
 // v231: trava ocupada ou banco demorou na leitura = nada foi gravado -> tenta de novo sozinho (até 2 vezes) antes de mostrar o erro
 function api(p){return api231(p,0);}
-function api231(p,n){return api0(p).then(function(r){var e=r&&!r.ok?String(r.erro||''):'';if(n<2&&(/Tempo limite do bloqueio|Lock timeout/i.test(e)||(/app_pacote/.test(e)&&/statement timeout|57014/.test(e))))return new Promise(function(ok){setTimeout(ok,1500+n*2500);}).then(function(){return api231(p,n+1);});return r;});}
+function api231(p,n){return api0(p).then(function(r){var e=r&&!r.ok?String(r.erro||''):'';if(n<4&&(/Tempo limite do bloqueio|Lock timeout/i.test(e)||(/app_pacote/.test(e)&&/statement timeout|57014/.test(e)))){if(n===0&&!/^(validades|vencidos|apps|resumoHome|decLista|acharLista|conferencias|confItens)$/.test(String(p&&p.acao||''))){try{toast('⏳ App ocupado — continuo gravando, aguarde…');}catch(x){}}return new Promise(function(ok){setTimeout(ok,1500+n*2500);}).then(function(){return api231(p,n+1);});}return r;});} // v257: 5 tentativas
 function api0(p){
   var m=p&&supaMod(p.acao);
   if(!m||Date.now()<(supaOff[m.n]||0)||(window.google&&google.script&&google.script.run))return apiAS(p);
@@ -1937,7 +1937,7 @@ function cvSalvar(it,b,naoTem,area,est,novaVal){
   var antes=JSON.parse(JSON.stringify(it)),aberto=!!cvAberto[it.id],an=naoTem?0:cvNum(area),en=naoTem?0:cvNum(est),dt=new Date(),p2=function(n){return ('0'+n).slice(-2);};
   it.status=naoTem?'NAO TEM':'CONFERIDO';it.area=naoTem?'0':String(area).trim();it.estoque=naoTem?'0':(en==null?'':String(est).trim());it.total=String((an||0)+(en||0));it.estPend=!naoTem&&en==null;it.critica='';it._salvando=1;
   it.quem=quem;it.em=p2(dt.getDate())+'/'+p2(dt.getMonth()+1)+'/'+dt.getFullYear()+' '+p2(dt.getHours())+':'+p2(dt.getMinutes());
-  delete cvAberto[it.id];if(valCache.cvSit)delete valCache.cvSit[it.id];renderVAL();toast(naoTem?'Registrado: não tem mais':'Salvo','ok');
+  delete cvAberto[it.id];if(valCache.cvSit)delete valCache.cvSit[it.id];renderVAL();toast(naoTem?'Gravando: não tem mais…':'Gravando…'); // v257: só confirma quando o servidor responder (o item fica com a marca "salvando…")
   var volta=function(msg){Object.keys(it).forEach(function(k){delete it[k];});Object.keys(antes).forEach(function(k){it[k]=antes[k];});if(aberto)cvAberto[it.id]=1;renderVAL();toast('⚠️ Erro de gravação — "'+String(it.desc||'').slice(0,30)+'" voltou para a lista: '+msg,'err');};
   api({acao:'cvSalvar',id:it.id,token:token,quem:quem,area:area,estoque:est,naoTem:naoTem?'1':'',novaVal:''}).then(function(r){
     if(r&&r.ok){delete it._salvando;it.critica=r.critica||'';if(r.total!=null)it.total=String(r.total);try{localStorage.setItem('ci_val',JSON.stringify(valCache));}catch(e){}renderVAL();if(r.critica==='SUGERIR REBAIXA'){toast('Vai sobrar '+r.sobra+' — o Celio vai decidir','ok');cvSitBuscar();}}
