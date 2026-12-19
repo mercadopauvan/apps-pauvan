@@ -4012,7 +4012,11 @@ SCAN_CB.fotoCE=function(cod){vibra();var it=ceBipando;if(!it)return;v9Api({acao:
 // ---------- 📦 CONTAGEM — GESTÃO (Celio): pedir · decidir · histórico ----------
 var gcAba='PEDIR',gcC=null,gcProd=null,gcPara='',gcFil='TODAS',gcDec={},gcAbrirK=0,gcPesUlt=['Ney','Regiane'],gcParaToque=false; // v119.2
 function irGC(){gcAba='PEDIR';pararCamera();$('faixaGC').innerHTML='<svg class="nhIc" style="width:20px;height:20px;vertical-align:-4px;margin-right:6px"><use href="#ic-cont123"/></svg>CONTAGEM · GESTÃO';mostrar('tGC');gcRender();gcCarregar();}
-function gcCarregar(){v9Api({acao:'ctaGestao'},function(r){gcC=r;gcRender();/* v165: não pula mais para A DECIDIR sozinho; fica em PEDIR */});}
+var gcPend={},gcEnv=0; // v260: decisões enviadas e ainda não confirmadas pela lista (1 = gravando, 2 = gravou) — não voltam para a tela
+function gcConta(){var b=$('gcTabs')&&$('gcTabs').children[1],n=gcDecs(gcC).length;if(b)b.textContent='A DECIDIR'+(n?' ('+n+')':'');}
+function gcFim(){gcEnv--;if(gcEnv<=0){gcEnv=0;if(!Object.keys(gcDec).length){gcCarregar();return;}}gcConta();} // só recarrega a lista quando nada mais está sendo gravado nem escolhido
+function gcDecs(c){return ((c&&c.decidir)||[]).filter(function(o){return !gcPend[o.id];});}
+function gcCarregar(){var ja=Object.keys(gcPend).filter(function(k){return gcPend[k]===2;});v9Api({acao:'ctaGestao'},function(r){ja.forEach(function(k){if(gcPend[k]===2)delete gcPend[k];});gcC=r;gcRender();/* v165: não pula mais para A DECIDIR sozinho; fica em PEDIR */});}
 function gcAbrir(q){ // v119.2: abre na hora com o que a busca já trouxe; saldo/média chegam depois
   var k=Date.now();gcAbrirK=k;gcParaToque=false;gcProd={sku:q.sku||'',desc:q.desc||(q.codigo?'Código '+q.codigo:'Buscando…'),_load:1,pessoas:gcPesUlt.slice()};if(gcProd.pessoas.indexOf(gcPara)<0)gcPara=gcProd.pessoas[0]||'';gcRender();
   v9Api({acao:'ctaInfo',codigo:q.codigo||'',sku:q.sku||''},function(r){if(gcAbrirK!==k)return;var mot=($('gcMot')||{}).value||'';gcProd=r;gcPesUlt=(r.pessoas||[]).slice();if(!gcParaToque||(r.pessoas||[]).indexOf(gcPara)<0)gcPara=(r.pessoas||[])[0]||'';gcRender();if(mot&&$('gcMot'))$('gcMot').value=mot;vibra();},function(){if(gcAbrirK===k){gcProd=null;gcRender();}});}
@@ -4028,7 +4032,7 @@ function gcStTag(s){var m={'AGUARDANDO CONTAGEM':'am','CONTADA - DECIDIR':'er','
 function gcNum(x){return String(x==null?'':x).replace('.',',');}
 function gcRender(){
   var tb=$('gcTabs'),box=$('gcLista');box.innerHTML='';var c=gcC||{aguard:[],decidir:[],hist:[],totMes:0};
-  tb.innerHTML='';[['PEDIR','PEDIR',c.aguard.length],['DECIDIR','A DECIDIR',c.decidir.length],['HIST','HISTÓRICO',0]].forEach(function(t){var b=document.createElement('button');b.type='button';b.className=gcAba===t[0]?'on':'';b.textContent=t[1]+(t[2]?' ('+t[2]+')':'');b.onclick=function(){gcAba=t[0];gcRender();};tb.appendChild(b);});
+  tb.innerHTML='';[['PEDIR','PEDIR',c.aguard.length],['DECIDIR','A DECIDIR',gcDecs(c).length],['HIST','HISTÓRICO',0]].forEach(function(t){var b=document.createElement('button');b.type='button';b.className=gcAba===t[0]?'on':'';b.textContent=t[1]+(t[2]?' ('+t[2]+')':'');b.onclick=function(){gcAba=t[0];gcRender();};tb.appendChild(b);});
   if(gcAba==='PEDIR'){
     box.innerHTML='<div class="v9Busca"><input id="gcIn" type="search" placeholder="nome do produto ou SKU" enterkeyhint="search"><button type="button" onclick="v9Busca(\'gcIn\',\'gcRes\',gcAbrir,1)">🔎</button><button type="button" onclick="escanear(\'fotoGC\')">📷</button></div><ul class="v9Res" id="gcRes"></ul><div id="gcProdBox"></div>';
     $('gcIn').onkeydown=function(e){if(e.key==='Enter')v9Busca('gcIn','gcRes',gcAbrir,1);};
@@ -4054,8 +4058,8 @@ function gcRender(){
     c.aguard.forEach(function(o){var li=document.createElement('li');li.innerHTML='<div class="v9D">'+esc(o.desc)+'</div><div class="v9M">para <b>'+esc(o.para)+'</b> · '+esc(o.pedEm)+(o.motivo?' · '+esc(o.motivo):'')+'</div>'+gcStTag(o.status);ul.appendChild(li);});box.appendChild(ul);return;
   }
   if(gcAba==='DECIDIR'){
-    if(!c.decidir.length){box.innerHTML='<p class="dica" style="font-size:16px;margin-top:16px">Nada para decidir. 👍</p>';return;}
-    c.decidir.forEach(function(o){box.appendChild(gcCartao(o,c));});return;
+    var gcL=gcDecs(c);if(!gcL.length){box.innerHTML='<p class="dica" style="font-size:16px;margin-top:16px">'+(gcEnv?'Gravando as decisões…':'Nada para decidir. 👍')+'</p>';return;}
+    gcL.forEach(function(o){box.appendChild(gcCartao(o,c));});return;
   }
   var fb=document.createElement('div');fb.className='v9Chips';['TODAS','A DECIDIR','RESPONDIDAS','AJUSTADAS'].forEach(function(f){var b=document.createElement('button');b.type='button';b.textContent=f;b.className=gcFil===f?'on':'';b.onclick=function(){gcFil=f;gcRender();};fb.appendChild(b);});box.appendChild(fb);
   var tm=document.createElement('div');tm.className='v9Info';tm.innerHTML='Ajustes do mês: <b>'+brl(c.totMes).replace('R$ -','− R$ ')+'</b>';box.appendChild(tm);
@@ -4083,7 +4087,7 @@ function gcCartao(o,c,corr){ // v127: corr = corrigir resposta já dada
   L.forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x[1];b.className=sel===x[0]?'on':'';b.onclick=function(){sel=gcDec[o.id]=x[0];vibra();ops.querySelectorAll('button').forEach(function(y){y.classList.toggle('on',y===b);});aut.disabled=false;
     aut.textContent=corr?'SALVAR CORREÇÃO':sel==='RECONTAGEM'?'PEDIR RECONTAGEM':(sel==='NAO AJUSTAR'?'CONFIRMAR — NÃO AJUSTAR':'AUTORIZAR AJUSTE');
     rec.innerHTML='';if(sel==='RECONTAGEM'){rec.innerHTML='<div class="v9Lbl">QUEM RECONTA</div><div class="v9Chips"></div>';var ch=rec.querySelector('.v9Chips');var ns=(c.pessoas||[]).slice();['Ney','Regiane'].forEach(function(n){if(ns.indexOf(n)<0)ns.push(n);});if(ns.indexOf(o.para)<0)ns.unshift(o.para);ns.forEach(function(n){var bb=document.createElement('button');bb.type='button';bb.textContent=n;bb.className=n===para?'on':'';bb.onclick=function(){para=n;ch.querySelectorAll('button').forEach(function(y){y.classList.toggle('on',y===bb);});};ch.appendChild(bb);});}};ops.appendChild(b);});
-  aut.onclick=function(){if(!sel)return;aut.disabled=true;if(corr){aut.textContent='salvando…';v9Api({acao:'ctaCorrigir',id:o.id,decisao:sel,para:para},function(r){toast(r.msg||'Resposta corrigida','ok');delete gcDec[o.id];gcCarregar();},function(){aut.disabled=false;aut.textContent='SALVAR CORREÇÃO';});return;}v9Otim(d,{acao:'ctaDecidir',id:o.id,decisao:sel,para:para},sel==='RECONTAGEM'?'Recontagem pedida para '+para:(sel==='NAO AJUSTAR'?'Marcado: não ajustar':'Autorizado — o Claude lança no Plenus à noite'),function(){delete gcDec[o.id];gcCarregar();});};
+  aut.onclick=function(){if(!sel)return;aut.disabled=true;if(corr){aut.textContent='salvando…';v9Api({acao:'ctaCorrigir',id:o.id,decisao:sel,para:para},function(r){toast(r.msg||'Resposta corrigida','ok');delete gcDec[o.id];gcCarregar();},function(){aut.disabled=false;aut.textContent='SALVAR CORREÇÃO';});return;}gcPend[o.id]=1;gcEnv++;v9Otim(d,{acao:'ctaDecidir',id:o.id,decisao:sel,para:para},sel==='RECONTAGEM'?'Recontagem pedida para '+para:(sel==='NAO AJUSTAR'?'Marcado: não ajustar':'Autorizado — o Claude lança no Plenus à noite'),function(){delete gcDec[o.id];gcPend[o.id]=2;gcFim();},function(){delete gcPend[o.id];gcFim();});gcConta();};
   return d;
 }
 // ---------- 7. 👀 VALIDADE NA FRENTE (aba do módulo Validades) ----------
