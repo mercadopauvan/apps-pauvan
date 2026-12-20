@@ -4613,6 +4613,19 @@ function pnlTvSc(x){var v=pnlTvScVenc(x),q=Number(x.qtd)||0,t=[];if(q&&x.fim)t.p
 function pnlTvVelha(x){if(!x||!x.atualizado)return false;var d=new Date(x.atualizado);return !isNaN(d)&&(Date.now()-d.getTime())>30*864e5;} // v253: tabela de carnes da TV sem atualização há mais de 30 dias
 function pnlTvCarne(rot,x){if(!x||!x.atualizado)return pnlLin(rot,'sem registro','');var v=pnlTvVelha(x),dias=Math.floor((Date.now()-new Date(x.atualizado).getTime())/864e5),t=[];if(x.vigente)t.push('Preços valem desde '+String(x.vigente).slice(0,5));if(x.resumo)t.push(x.resumo);if(x.quem)t.push('por '+x.quem);
   return '<div style="'+(v?'background:#fef9c3;border-radius:8px;margin:2px -6px;padding:0 6px':'')+'">'+pnlLin(rot,pnlQd(x.atualizado),v?'warn':'ok')+'<div style="font-size:12px;color:#6b7280;padding:0 0 4px 16px">'+esc(t.join(' · '))+(v?'<br><b style="color:#854d0e">Há '+dias+' dias sem atualização</b>':'')+'</div></div>';}
+function pnlSupa(){var x=pnlIt('supabase');if(!x||x.pct===undefined)return pnlCard('🗄️ Banco (Supabase)','','<div style="'+PNL_M+'">Ainda sem medição gravada.</div>');
+  var p=Number(x.pct)||0,pp=Number(x.projPct)||0,c=p>=80||pp>=100?'bad':p>=50||pp>=80||x.pico?'warn':'ok',cor={ok:'#16a34a',warn:'#d97706',bad:'#dc2626'}[c];
+  var gb=function(n){n=Number(n)||0;return (n<10?n.toLocaleString('pt-BR',{maximumFractionDigits:2}):Math.round(n).toLocaleString('pt-BR'))+' GB';};
+  var mb=function(n){n=Number(n)||0;return n>=1024?(n/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})+' GB':Math.round(n).toLocaleString('pt-BR')+' MB';};
+  var barra='<div style="height:10px;background:#f3f4f6;border-radius:999px;overflow:hidden;margin:4px 0 6px"><div style="height:100%;width:'+Math.min(100,Math.max(p,1))+'%;background:'+cor+'"></div></div>';
+  var top=(x.top||[]).map(function(t){return pnlLin(t.quem,mb(t.mb)+' · '+t.n+'x','');}).join('');
+  return pnlCard('🗄️ Banco (Supabase)',pnlPill(c==='ok'?'folgado':c==='warn'?'atenção':'perto do limite',c),
+    '<div style="font-size:13.5px"><b>'+gb(x.mesGB)+'</b> de '+gb(x.limiteGB)+' no mês · plano '+esc(x.plano||'')+' · '+p.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%</div>'+barra
+    +pnlLin('Projeção até o fim do mês',gb(x.projGB)+' ('+pp+'%)',pp>=100?'bad':'ok')
+    +pnlLin('Hoje',mb(x.hojeMB)+(x.mediaMB!=null?' · média '+mb(x.mediaMB):' · sem média ainda'),x.pico?'bad':'ok')
+    +(x.pico?'<div style="font-size:12px;color:#b91c1c;padding:0 0 4px 16px"><b>Hoje gastou mais de 3 vezes a média.</b></div>':'')
+    +(top?'<div style="font-size:12px;font-weight:800;color:#374151;margin-top:6px">O que mais gastou hoje</div>'+top:'')
+    +'<div style="'+PNL_M+';margin-top:6px">Medidor aproximado (inclui 30% de folga). Atualizado '+esc(pnlQd(x.atualizado))+'.</div>');}
 function pnlIt(k){return pnlC&&pnlC.itens&&pnlC.itens[k]?(pnlC.itens[k].dados||{}):null;}
 function pnlEm(k){var x=pnlC&&pnlC.itens&&pnlC.itens[k];if(!x)return '';return pnlQd((x.dados||{}).atualizado)||String(x.em||'').slice(0,16);}
 function pnlDs(br){var p=String(br).split('/');var d=new Date(+p[2],+p[1]-1,+p[0]);return ['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()];}
@@ -5051,6 +5064,7 @@ function pnlHoje(){
   var b=pnlIt('balancas');
   if(b){var okB=b.acougue==='ok'&&b.hortifruti==='ok',lb=function(n,v){return pnlLin(n,v==='ok'?'atualizada':v?'não atualizada':'sem envio',v==='ok'?'ok':v?'bad':'');};
     h+=pnlCard('⚖️ Balanças',pnlPill(okB?'em dia':'atenção',okB?'ok':'bad'),lb('Açougue',b.acougue)+lb('Hortifruti',b.hortifruti)+'<div style="'+PNL_M+';margin-top:6px">'+esc(b.envio?'Último envio '+b.envio+(b.itens?' · '+b.itens+' itens':''):'Sem envio registrado')+(b.obs?'<br>'+esc(b.obs):'')+'</div>');}
+  h+=pnlSupa(); // v262: 🗄️ consumo do banco (Supabase), gravado de hora em hora pelo próprio banco
   var ag=pnlIt('agendamentos');
   if(ag)h+='<div onclick="irAGD()">'+pnlCard('🤖 Tarefas automáticas',ag.rotulo?pnlPill((function(l){return l.filter(function(x){return /esperando/i.test(x);})[0]||l.filter(function(x){return /parcial|falh/i.test(x);})[0]||'em dia';})(String(ag.rotulo).split(' · ')),/esperando|parcial|falh/i.test(ag.rotulo)?'warn':'ok'):'','<div style="'+PNL_M+'">'+esc(ag.rotulo||ag.resumo||'')+'</div>'+pnlLista((ag.itens||[]).filter(function(t){return /^[⏳⚠️❌]/.test(t);}),4)+'<div style="'+PNL_M+';margin-top:6px">'+esc(pnlEm('agendamentos'))+' · abrir Agendamentos →</div>')+'</div>';
   return h;
