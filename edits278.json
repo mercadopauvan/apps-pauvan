@@ -1,0 +1,1 @@
+[["  'CONFERENCIA ITENS': { cols: 'C,D,I,J,Z' },", "  'VINCULOS': { cols: 'D-F' }, // v278 (Celio 21/12/2026): corrigir vínculo pelo app (D SKU, E descrição do SKU, F data); A-C (fornecedor, código e descrição na nota) ficam fixos\n  'CONFERENCIA ITENS': { cols: 'C,D,I,J,Z' },", 1]]
