@@ -511,7 +511,7 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
 .hfrCn{background:#f0fdf4;border:2px solid #86efac;border-radius:14px;padding:10px 12px;margin:10px 0;font-size:13.5px;color:#14532d}.hfrCn .btn{display:block;width:100%;margin:8px 0 0;background:#14532d;color:#fff}
 .hfrAv{background:#fee2e2;color:#991b1b;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13.5px;line-height:1.35}.hfrAv.az{background:#dbeafe;color:#1e40af}
 .hfrZe{background:#fef3c7;color:#92400e;border:2px solid #fcd34d;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px;line-height:1.4}.hfrZe div{display:flex;gap:6px;margin-top:8px}.hfrZe button{flex:1;border-radius:11px;border:2px solid #d1d5db;background:#fff;color:#374151;font:inherit;font-weight:800;font-size:13px;padding:11px 4px}.hfrZe button.nv{background:#b45309;border-color:#b45309;color:#fff}
-.hfrOk{background:#1e3a8a!important;color:#fff!important;margin-top:10px}.hfrAnt{display:block;width:100%;margin:10px 0 4px;border:0;background:transparent;color:#6b7280;font:inherit;font-size:12.5px;text-decoration:underline;padding:8px}
+.hfrSv{display:block;width:100%;margin:7px 0 1px;border:0;border-radius:10px;background:#15803d;color:#fff;font:inherit;font-weight:800;font-size:14px;padding:9px}.hfrSv[disabled]{background:#9ca3af}.hfrPt{background:#fff!important;color:#15803d!important;border:2px solid #15803d!important;margin-top:10px}.hfrOk{background:#1e3a8a!important;color:#fff!important;margin-top:10px}.hfrAnt{display:block;width:100%;margin:10px 0 4px;border:0;background:transparent;color:#6b7280;font:inherit;font-size:12.5px;text-decoration:underline;padding:8px}
 .hfOutro{margin:14px 0 30px;border-top:1px dashed #cbd5e1;padding-top:6px}
 .hfRes{list-style:none;padding:0;margin:6px 0}.hfRes li{display:flex;gap:10px;align-items:center;border:1px solid #e5e7eb;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:15px}
 .hfRes li i{font-style:normal;font-size:28px}.hfRes small{display:block;color:#6b7280;font-size:12px}
@@ -2823,6 +2823,7 @@ $('fotoCombo').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fot
    Pesados (brócolis, couve-flor, repolho roxo, acelga, alho-poró): quantidade + peso total. Meia caixa: botão ½ só no produto
    que vem com meia caixa. Morango: caixas + total de bdj. Uva e tomate cereja: a granel ou bdj (quantas bdj + código de barras).
    A contagem fica guardada no aparelho e só vai para o servidor no botão TERMINOU DE DESCER — CONFERIR (o mesmo salvarConfItem). */
+var hfrSv={},hfrSo={on:false,fila:[],pr:false}; // v266 (Celio 22/12/2026): salvar produto por produto, sem esperar o fim da nota
 var hfrSt={},hfrNf='',hfrOff={},hfrUlt=null,hfrZero=false,hfrBusy=false,hfrBipId='',hfrAbriu='';
 var HFR_UN={CX:'caixa',SC:'saco',MC:'maço',UN:'UN',FD:'fardo',KG:'KG',PCT:'pacote',PC:'pacote',BDJ:'bdj',DZ:'dúzia'};
 function hfrForn(){var nf=confNF&&confNF.nf;return !!nf&&/SEMPRE BOM|VERDUR/.test(semAc(nf.forn||'').toUpperCase());}
@@ -2956,7 +2957,7 @@ function hfrLinha(i){
     ex='<div class="hfrOp">'+ops.map(function(o){return '<button type="button" data-a="op" data-o="'+o[0]+'"'+(s.op===o[0]?' class="on"':'')+'>'+o[1]+'</button>';}).join('')+'</div>';
     if(/^BANDEJA/.test(s.op))ex+='<div class="hfrX">'+hfrCampo('BDJ','hfrBj',s.bdj,'quantas?',hfrNum(s.bdj)>0)+hfrBip(s,true)+'</div>';
   }
-  return '<div class="hfrR'+(t==='p'||t==='k'?' pes':(t!=='n'?' bdj':''))+(on?' on':'')+(s.rec===1?' rec':'')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+(hfrSepNome(i)?esc(String(i.produto||'').replace(/\s+KG\s*$/i,''))+' · ':'')+esc(hfrUnTxt(i))+(hfrNotas().length>1&&!i._mem?(i._bon?' · 🎁 bonificado':'')+(hfrDup[hfrNome(i)]>1?' · NF '+esc(i._nfN):''):'')+(t==='p'?' · <span class="pz">⚖️ pesado</span>':'')+' · <u data-a="o">outro caso</u></small>'+marca+'</div><div class="hfrC">'+ctr+'</div></div>'+hfrJunto(i)+ex+'</div>';
+  return '<div class="hfrR'+(t==='p'||t==='k'?' pes':(t!=='n'?' bdj':''))+(on?' on':'')+(s.rec===1?' rec':'')+'" data-id="'+id+'"><div class="hfrL"><i class="hfrF">'+hfrFigura(i)+'</i><div class="hfrNm"><b>'+nomeI+'</b><small>'+(hfrSepNome(i)?esc(String(i.produto||'').replace(/\s+KG\s*$/i,''))+' · ':'')+esc(hfrUnTxt(i))+(hfrNotas().length>1&&!i._mem?(i._bon?' · 🎁 bonificado':'')+(hfrDup[hfrNome(i)]>1?' · NF '+esc(i._nfN):''):'')+(t==='p'?' · <span class="pz">⚖️ pesado</span>':'')+' · <u data-a="o">outro caso</u></small>'+marca+'</div><div class="hfrC">'+ctr+'</div></div>'+hfrJunto(i)+ex+(suj||hfrSv[i.idItem]?'<button type="button" class="hfrSv" data-a="sv"'+(hfrSv[i.idItem]?' disabled':'')+(on||hfrSv[i.idItem]?'':' style="display:none"')+'>'+(hfrSv[i.idItem]?'Gravando…':'✓ SALVAR ESTE PRODUTO')+'</button>':'')+'</div>';
 }
 function hfrBip(s,obrig){
   if(s.cod)return '<button type="button" class="hfrBp '+(s.codSt==='NOVO'?'nv':'ok')+'" data-a="bip">'+(s.codSt==='NOVO'?'⚠ código novo':'✓ código ok')+'</button>';
@@ -2971,13 +2972,14 @@ function hfrRender(){
   hfrDup={};its.forEach(function(i){if(!i.combo){var nm=hfrNome(i);hfrDup[nm]=(hfrDup[nm]||0)+1;}});
   var h=(multi?'<div class="hfrMu">🚚 Recebendo junto '+notas.length+' notas: '+notas.map(function(n){return 'NF '+esc(n.nf.nf)+(n.nf.bonif?' 🎁':'');}).join(' · ')+'</div>':'')+'<div class="hfrTop"><div><small>já desceu</small><b id="hfrVol">'+hfrFmt(hfrVolumes())+' volumes</b></div><div class="hfrU">'+(hfrUlt?'último: <b>'+esc(hfrUlt.txt)+'</b><br><button type="button" data-a="undo">↩ desfazer</button>':'<span>toque em + conforme for descendo</span>')+'</div></div>';
   if(nf.status!=='CONCLUIDA')h+='<button type="button" class="hfrAnt" data-a="ex" style="margin:0 0 8px">➕ veio produto que não está na nota</button>'; // v255: atalho no topo (o bloco completo continua no fim da tela)
-  if(recs.length)h+='<div class="hfrAv">⚠ Não confere com a nota: <b>'+recs.map(function(i){return esc(hfrNome(i));}).join(', ')+'</b>. Conte de novo com calma, corrija se precisar e toque em CONFERIR outra vez. Se tiver certeza, é só conferir de novo: se veio a mais, o app registra sozinho como "veio a mais"; se faltou, segue para o Celio decidir.</div>';
+  if(recs.length)h+='<div class="hfrAv">⚠ Não confere com a nota: <b>'+recs.map(function(i){return esc(hfrNome(i));}).join(', ')+'</b>. Conte de novo com calma, corrija se precisar e salve outra vez. Se tiver certeza, é só salvar de novo: se veio a mais, o app registra sozinho como "veio a mais"; se faltou, segue para o Celio decidir.</div>';
   h+='<div class="hfrLs">'+its.map(hfrLinha).join('')+'</div>';
   if(hfrZero){
     var zs=its.filter(function(i){var s=hfrSt[i.idItem];return s&&hfrPend(i)&&!hfrTem(i,s);});
     if(zs.length)h+='<div class="hfrZe" id="hfrZe">📦 <b>'+zs.length+' produto'+(zs.length>1?'s':'')+' sem nenhuma contagem:</b><br>'+zs.map(function(i){return esc(hfrNome(i));}).join(', ')+'<div><button type="button" data-a="zv">VOLTAR A CONTAR</button><button type="button" class="nv" data-a="zn">NÃO '+(zs.length>1?'VIERAM':'VEIO')+' — SEGUIR</button></div></div>';
     else hfrZero=false;
   }
+  if(pend>1)h+='<button type="button" class="btn hfrPt" data-a="pt"'+(hfrBusy?' disabled':'')+'>💾 SALVAR O QUE JÁ CONTEI</button>';
   if(pend)h+='<button type="button" class="btn hfrOk" id="hfrOk" data-a="conf"'+(hfrBusy?' disabled':'')+'>✅ TERMINOU DE DESCER — CONFERIR</button>';
   else if(espPend)h+='<div class="hfrAv az">Falta conferir '+espPend+' produto'+(espPend>1?'s':'')+' marcado'+(espPend>1?'s':'')+' com ABRIR.</div>';
   if(multi&&!pend&&!recs.length){var prontas=notas.filter(function(n){return n.itens.length&&n.itens.every(function(i){return i.status!=='PENDENTE';});});
@@ -2998,6 +3000,8 @@ function hfrClique(e){
   if(a==='undo'){if(hfrUlt&&hfrSt[hfrUlt.id]){hfrSt[hfrUlt.id].n=hfrUlt.ant;hfrUlt=null;hfrGuarda();vibra();hfrRender();}return;}
   if(a==='ant'){hfrOff[confNF.idNf]=1;vibra();renderConfNF();window.scrollTo(0,0);return;}
   if(a==='conf'){hfrConferir(false);return;}
+  if(a==='pt'){hfrConferir(false,'PARTE');return;}
+  if(a==='sv'){if(i&&s)hfrConferir(false,i);return;}
   if(a==='zv'){hfrZero=false;hfrRender();return;}
   if(a==='zn'){hfrConferir(true);return;}
   if(a==='cn'){var idC=el.getAttribute('data-nf');vibra();if(idC===confNF.idNf)concluirConf();else{hfrConcDepois=idC;abrirConfNF(idC);}return;}
@@ -3018,6 +3022,7 @@ function hfrDigita(e){
   else if(el.classList.contains('hfrBj')){s.bdj=el.value.replace(/\D/g,'');el.classList.toggle('ok',hfrNum(s.bdj)>0);}
   else return;
   hfrGuarda();
+  var rS=el.closest('.hfrR'),bS=rS&&rS.querySelector('.hfrSv');if(bS&&!bS.disabled)bS.style.display=hfrTem(i,s)&&hfrSujo(i)?'':'none';else if(!bS&&rS&&hfrSujo(i)&&hfrTem(i,s)){var nb=document.createElement('button');nb.type='button';nb.className='hfrSv';nb.setAttribute('data-a','sv');nb.textContent='✓ SALVAR ESTE PRODUTO';rS.appendChild(nb);} // v266
 }
 SCAN_CB.fotoHfr=function(cod){
   var s=hfrSt[hfrBipId];if(!s||!cod)return;s.cod=cod;s.codSt='';vibra();beep();hfrGuarda();
@@ -3046,38 +3051,59 @@ function hfrFalta(i,s){
   return '';
 }
 function hfrFoco(i){try{var r=$('hfrBox').querySelector('.hfrR[data-id="'+String(i.idItem).replace(/"/g,'')+'"]');if(r)r.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
-function hfrConferir(zerosNaoVieram){
+function hfrPinta(i){ // v266: atualiza a tela sem tirar o teclado de quem está digitando em outro produto
+  var ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&$('hfrBox').contains(ae)){var r=$('hfrBox').querySelector('.hfrR[data-id="'+String(i.idItem).replace(/"/g,'')+'"]');if(r&&!r.contains(ae))r.outerHTML=hfrLinha(i);hfrSo.pr=true;return;}
+  hfrSo.pr=false;renderConfNF();
+}
+function hfrConferir(zerosNaoVieram,modo){ // v266: modo = 'PARTE' (só os completos; o resto continua pendente, sem virar falta) ou um produto (salva só ele, sem travar a tela)
   if(hfrBusy||!confNF)return;
-  var its=hfrLista().filter(function(i){return !hfrEsp(i)&&hfrSt[i.idItem]&&hfrSujo(i);}),fila=[];
+  var so=modo&&modo.idItem?modo:null,parte=modo==='PARTE',pulou=[];
+  if(so){var sS=hfrSt[so.idItem],fS;if(!sS||hfrSv[so.idItem])return;if(!hfrTem(so,sS))return toast('Informe quanto veio: '+hfrNome(so),'err');fS=hfrFalta(so,sS);if(fS){hfrFoco(so);return toast(fS,'err');}
+    hfrSv[so.idItem]=1;if(hfrSo.on){hfrSo.fila.push(so.idItem);vibra();hfrPinta(so);return;}}
+  else if(hfrSo.on)return toast('Ainda gravando — espere um instante','err');
+  var its=so?[so]:hfrLista().filter(function(i){return !hfrEsp(i)&&hfrSt[i.idItem]&&hfrSujo(i);}),fila=[];
   for(var k=0;k<its.length;k++){
     var i=its[k],s=hfrSt[i.idItem];
+    if(parte){if(!hfrTem(i,s))continue;if(hfrFalta(i,s)){pulou.push(hfrNome(i));continue;}}
     if(!hfrTem(i,s)){if(hfrPend(i)){if(!zerosNaoVieram){hfrZero=true;hfrRender();try{$('hfrZe').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}fila.push({i:i,nv:true});continue;}
       hfrFoco(i);return toast(hfrNome(i)+' ficou zerado: toque em "outro caso" para marcar NÃO VEIO','err');}
     var f=hfrFalta(i,s);if(f){hfrFoco(i);return toast(f,'err');}
     fila.push({i:i,s:s});
   }
   hfrZero=false;
-  if(!fila.length){hfrRender();return;}
-  hfrBusy=true;hfrUlt=null;vibra();
-  var idNf=confNF.idNf,tot=fila.length,rec=0,falhou='',bt=$('hfrOk'),mexeu={},sobrou255=[];
+  if(!fila.length){hfrRender();if(parte)toast(pulou.length?'Falta peso ou quantidade de bdj: '+pulou.join(', '):'Nada contado ainda para salvar','err');return;}
+  if(so){hfrSo.on=true;vibra();hfrPinta(so);}else{hfrBusy=true;hfrUlt=null;vibra();}
+  var idNf=confNF.idNf,tot=fila.length,rec=0,falhou='',bt=so?null:$('hfrOk'),mexeu={},sobrou255=[];
   var fim=function(){
+    if(so){
+      hfrSo.on=false;delete hfrSv[so.idItem];hfrGuarda();
+      if(!confNF||confNF.idNf!==idNf){hfrSo.fila=[];hfrSv={};return;}
+      hfrNotas().forEach(function(n){if(mexeu[n.idNf]&&n.nf&&n.nf.status==='PENDENTE')n.nf.status='EM CONFERENCIA';});
+      hfrPinta(so);
+      if(falhou){hfrSo.fila=[];hfrSv={};hfrPinta(so);toast(falhou,'err');return;}
+      if(rec){vibra();toast(hfrNome(so)+' não confere com a nota — conte de novo','err');}
+      else toast(sobrou255.length?'Salvo · veio a mais: '+sobrou255.join('; ')+' — o Celio foi avisado':'Salvo: '+hfrNome(so),'ok');
+      var px=hfrSo.fila.shift();if(px){delete hfrSv[px];var ip=hfrItens().filter(function(x){return x.idItem===px;})[0];if(ip)hfrConferir(false,ip);}
+      return;
+    }
     hfrBusy=false;hfrGuarda();
     if(!confNF||confNF.idNf!==idNf)return;
     hfrNotas().forEach(function(n){if(mexeu[n.idNf]&&n.nf&&n.nf.status==='PENDENTE')n.nf.status='EM CONFERENCIA';});$('confRes').innerHTML='';renderConfNF();
     if(falhou){toast(falhou,'err');return;}
     if(rec){vibra();toast('Não confere — conte de novo '+(rec>1?'os produtos marcados':'o produto marcado'),'err');window.scrollTo(0,0);return;}
-    toast(sobrou255.length?'Gravado · veio a mais: '+sobrou255.join('; ')+' — o Celio foi avisado':'Gravado','ok');
+    if(parte){var ft=hfrLista().filter(function(i){return !hfrEsp(i)&&hfrSujo(i);}).length;toast((sobrou255.length?'Gravado · veio a mais: '+sobrou255.join('; '):'Gravado: '+tot+' produto'+(tot>1?'s':''))+(pulou.length?' · falta peso/bdj: '+pulou.join(', '):'')+(ft?' · faltam '+ft:''),'ok');if(ft)return;}
+    else toast(sobrou255.length?'Gravado · veio a mais: '+sobrou255.join('; ')+' — o Celio foi avisado':'Gravado','ok');
     if(hfrNotas().length>1){try{$('hfrCn').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
     else if($('btConcluir').style.display==='block')concluirConf();
   };
   var prox=function(){
     if(!fila.length||falhou)return fim();
-    var x=fila.shift(),i=x.i,s=hfrSt[i.idItem];if(bt)bt.textContent='Conferindo '+(tot-fila.length)+' de '+tot+'…';
+    var x=fila.shift(),i=x.i,s=hfrSt[i.idItem],sg266=s?hfrSig(s):'';if(bt)bt.textContent='Conferindo '+(tot-fila.length)+' de '+tot+'…';
     var alvos=hfrTodos(i),junto=alvos.length>1,tent=((s&&s.rec===1)||alvos.some(function(a){return confReconte[a.idItem];}))?2:1,resto=s?s.n:0,k=0,ruim=false;
     var um=function(){
       if(k>=alvos.length){
         if(x.nv){delete hfrSt[i.idItem];return prox();}
-        s.env=hfrSig(s);
+        s.env=sg266; // v266: o que foi enviado (se mudou enquanto gravava, continua por salvar)
         if(ruim&&tent===1){s.rec=1;alvos.forEach(function(a){confReconte[a.idItem]=1;});rec++;}else{s.rec=0;alvos.forEach(function(a){if(confReconte[a.idItem])confReconte[a.idItem]=2;});}
         return prox();
       }
@@ -3096,15 +3122,15 @@ function hfrConferir(zerosNaoVieram){
             resto=sob;
           }
           k++;um();
-        }else if(r&&r.reauth){hfrBusy=false;hfrGuarda();toast('Sessão expirada — digite o PIN de novo','err');try{localStorage.removeItem('ci_token');}catch(e){}irPin();}
+        }else if(r&&r.reauth){hfrBusy=false;hfrSo.on=false;hfrSo.fila=[];hfrSv={};hfrGuarda();toast('Sessão expirada — digite o PIN de novo','err');try{localStorage.removeItem('ci_token');}catch(e){}irPin();}
         else{falhou=(r&&r.erro)||('Erro ao gravar '+hfrNome(i));prox();}
-      }).catch(function(){falhou='Sem conexão — a contagem ficou guardada no aparelho. Toque em CONFERIR de novo.';prox();});
+      }).catch(function(){falhou='Sem conexão — a contagem ficou guardada no aparelho. Toque em '+(so?'SALVAR':'CONFERIR')+' de novo.';prox();});
     };
     um();
   };
   prox();
 }
-(function(){var b=$('hfrBox');if(!b)return;b.addEventListener('click',hfrClique);b.addEventListener('input',hfrDigita);try{$('fotoHfr').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fotoHfr);});}catch(e){}})();
+(function(){var b=$('hfrBox');if(!b)return;b.addEventListener('click',hfrClique);b.addEventListener('input',hfrDigita);b.addEventListener('focusout',function(){setTimeout(function(){if(!hfrSo.pr||!confNF||!hfrModo()||!$('tConfNF').classList.contains('on'))return;var ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&b.contains(ae))return;hfrSo.pr=false;renderConfNF();},350);});try{$('fotoHfr').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fotoHfr);});}catch(e){}})();
 // ===== v104: VALIDADE FORA DA LISTA (a repositora lança um lote que não veio na lista) =====
 var vaProd=null,vaSalvo=null,vaRes=null;
 function vaBloco(box){
