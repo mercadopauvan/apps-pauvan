@@ -4043,7 +4043,7 @@ SCAN_CB.fotoGC=function(cod){vibra();gcAbrir({codigo:cod});};
 V9_VOLTAR.tGC=function(){if(gcProd){gcProd=null;gcRender();return true;}return false;};
 // v219: telas com um nível por dentro — o voltar fecha esse nível antes de ir para a tela inicial
 V9_VOLTAR.tConf=function(){if(confGrupo){confGrupo='';renderConf();window.scrollTo(0,0);return true;}return false;};
-V9_VOLTAR.tAGD=function(){if(agdAb!=null){agdAb=null;agdRender();return true;}return false;};
+V9_VOLTAR.tAGD=function(){if(agdAb!=null){agdAb=null;agdRender();return true;}irPNL();return true;}; // v265: as tarefas agendadas ficam só no Painel; o voltar leva para o Painel
 V9_VOLTAR.tDEC=function(){if(decAb!=null){decAb=null;decRender();return true;}return false;};
 V9_VOLTAR.tPNL=function(){if(pnlAba!=='hoje'){pnlAba='hoje';pnlRender();return true;}return false;}; // v223
 V9_VOLTAR.tAGC=function(){if(agcAb!=null){agcAb=null;agcRender();return true;}return false;};
@@ -4592,7 +4592,7 @@ function decEnviar(o,x,bt){
 }
 
 function v9Gestao(box){
-  var gl=[['🗂️','Decisões',function(){var r=resumoCache||{};return r.dec?'<span class="v9Selo">'+r.dec+'</span> a decidir'+(r.decUrg?' · '+r.decUrg+' vence'+(r.decUrg>1?'m':'')+' em até 3 dias':''):'rebaixas, produto novo, contagem, código e faturamento';},irDEC,'#0E4D32','conf'],['⏱️','Tarefas agendadas',function(){var r=resumoCache||{};return (r.agdEsp||r.agdErr)?'<span class="v9Selo">'+((r.agdEsp||0)+(r.agdErr||0))+'</span> '+[r.agdEsp?r.agdEsp+' esperando você':'',r.agdErr?r.agdErr+' com erro':''].filter(String).join(' · '):'situação de todas as rotinas';},irAGD,'#334155','sino']];gl.unshift(gl.splice(1,1)[0]); // v117: Tarefas agendadas primeiro
+  var gl=[['🗂️','Decisões',function(){var r=resumoCache||{};return r.dec?'<span class="v9Selo">'+r.dec+'</span> a decidir'+(r.decUrg?' · '+r.decUrg+' vence'+(r.decUrg>1?'m':'')+' em até 3 dias':''):'rebaixas, produto novo, contagem, código e faturamento';},irDEC,'#0E4D32','conf']];gl.unshift(gl.splice(1,1)[0]); // v117: Tarefas agendadas primeiro
   if(semAc(quem||'').toLowerCase().trim()==='celio')gl.unshift(['📅','Agenda Celio',function(){var r=resumoCache||{},a=r.agc;if(!a)return 'pendências e agenda do dia';return '<span class="v9Selo">'+a.p+'</span> pendência'+(a.p===1?'':'s')+' · '+a.a+' na agenda de hoje';},irAGC,'#1e3a8a','agenda']); // v123
   if(semAc(quem||'').toLowerCase().trim()==='celio')gl.splice(1,0,['📊','Painel',function(){return 'vendas, notas, TVs, site e validades';},irPNL,'#14532d','graf']); // v223 (v223.1: ícone de gráfico)
   if(appsCache.indexOf('ETIQUETAS_FILA')>=0)gl.push(['🏷️','Fila de etiquetas',function(){var r=resumoCache||{};return r.etqFila?'<span class="v9Selo">'+r.etqFila+'</span> na fila para imprimir':'nenhuma etiqueta na fila';},irEF,'#9333ea','tag']);
@@ -5104,7 +5104,9 @@ function pnlHoje(){
     h+=pnlCard('⚖️ Balanças',pnlPill(okB?'em dia':'atenção',okB?'ok':'bad'),lb('Açougue',b.acougue)+lb('Hortifruti',b.hortifruti)+'<div style="'+PNL_M+';margin-top:6px">'+esc(b.envio?'Último envio '+b.envio+(b.itens?' · '+b.itens+' itens':''):'Sem envio registrado')+(b.obs?'<br>'+esc(b.obs):'')+'</div>');}
   h+=pnlSupa(); // v262: 🗄️ consumo do banco (Supabase), gravado de hora em hora pelo próprio banco
   var ag=pnlIt('agendamentos');
-  if(ag)h+='<div onclick="irAGD()">'+pnlCard('🤖 Tarefas automáticas',ag.rotulo?pnlPill((function(l){return l.filter(function(x){return /esperando/i.test(x);})[0]||l.filter(function(x){return /parcial|falh/i.test(x);})[0]||'em dia';})(String(ag.rotulo).split(' · ')),/esperando|parcial|falh/i.test(ag.rotulo)?'warn':'ok'):'','<div style="'+PNL_M+'">'+esc(ag.rotulo||ag.resumo||'')+'</div>'+pnlLista((ag.itens||[]).filter(function(t){return /^[⏳⚠️❌]/.test(t);}),4)+'<div style="'+PNL_M+';margin-top:6px">'+esc(pnlEm('agendamentos'))+' · abrir Agendamentos →</div>')+'</div>';
+  var agN=(function(r){r=r||{};return (r.agdEsp||0)+(r.agdErr||0);})(resumoCache); // v265: número de esperando/com erro, que antes ficava no botão da tela inicial
+  if(!ag)h+='<div onclick="irAGD()">'+pnlCard((agN?'<span class="v9Selo">'+agN+'</span> ':'')+'🤖 Tarefas automáticas','','<div style="'+PNL_M+'">abrir Agendamentos →</div>')+'</div>';
+  if(ag)h+='<div onclick="irAGD()">'+pnlCard((agN?'<span class="v9Selo">'+agN+'</span> ':'')+'🤖 Tarefas automáticas',ag.rotulo?pnlPill((function(l){return l.filter(function(x){return /esperando/i.test(x);})[0]||l.filter(function(x){return /parcial|falh/i.test(x);})[0]||'em dia';})(String(ag.rotulo).split(' · ')),/esperando|parcial|falh/i.test(ag.rotulo)?'warn':'ok'):'','<div style="'+PNL_M+'">'+esc(ag.rotulo||ag.resumo||'')+'</div>'+pnlLista((ag.itens||[]).filter(function(t){return /^[⏳⚠️❌]/.test(t);}),4)+'<div style="'+PNL_M+';margin-top:6px">'+esc(pnlEm('agendamentos'))+' · abrir Agendamentos →</div>')+'</div>';
   return h;
 }
 function pnlVendas(){
