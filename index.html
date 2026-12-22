@@ -3484,7 +3484,8 @@ function renderLotes(){
       +(confLotes.length>1?'<button class="rm">REMOVER</button>':'');
     var q=d.querySelector('.q'),fi=d.querySelector('.f'),pe=d.querySelector('.p'),rm=d.querySelector('.rm');
     q.oninput=function(){l.qtdDig=q.value;};if(fi)fi.oninput=function(){l.fator=fi.value;};
-    var cb=d.querySelector('.calcBt');if(cb)cb.onclick=function(){calcAbrir(q.value,function(v){q.value=v;l.qtdDig=v;},confForma==='KG'||confForma==='KGCX'?'Somar os pesos (kg) de cada caixa ou peça':'');}; // v263: calculadora também no pesoif(pe)pe.oninput=function(){l.pecas=pe.value;};
+    var cb=d.querySelector('.calcBt');if(cb)cb.onclick=function(){calcAbrir(q.value,function(v){q.value=v;l.qtdDig=v;},confForma==='KG'||confForma==='KGCX'?'Somar os pesos (kg) de cada caixa ou peça':'');}; // v263: calculadora também no peso
+    if(pe)pe.oninput=function(){l.pecas=pe.value;};
     vpMontar(d.querySelector('.vpHost'),l.validade,function(v){l.validade=v;checarAut();},{modos:['ROL','CAL','MA','SEM']}); // v109; v121.1: roleta é a principal (Celio 15/11)
     if(rm)rm.onclick=function(){confLotes.splice(idx,1);renderLotes();};
     box.appendChild(d);
