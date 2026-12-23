@@ -1078,7 +1078,7 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
   <div id="cardEtiq" style="display:none;margin-top:8px;font-size:14px;color:#14532d;font-weight:600"></div>
   <div id="cardAv" style="display:none">
     <div class="mot"><button id="btVenc" onclick="setMotivo('VENCIDO')">⏰ VENCIDO</button><button id="btAvar" onclick="setMotivo('AVARIA')">💥 AVARIA</button></div>
-    <input type="date" id="validade" style="display:none">
+    <input type="text" id="validade" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="Validade impressa no produto (dd/mm/aaaa)" oninput="valMasc(this)" style="display:none"><!-- v272: digitada, sem calendário (o calendário abria no dia de hoje e a validade ficava igual à data do registro) -->
     <div class="fotoBox"><img id="fotoPrev" alt=""><button class="btn sec" id="btFotoAv" style="flex:1;margin:0;padding:12px" onclick="document.getElementById('fotoAv').click()">📷 Foto 1</button></div>
     <div class="fotoBox"><img id="fotoPrev2" alt=""><button class="btn sec" id="btFotoAv2" style="flex:1;margin:0;padding:12px" onclick="document.getElementById('fotoAv2').click()">📷 Foto 2 — produtos (mostrando a quantidade)</button></div>
     <input type="file" id="fotoAv" accept="image/*" capture="environment">
@@ -1744,6 +1744,10 @@ function abrirCard(p){
   if(av&&vsPend){setMotivo('VENCIDO');$('cardCod').textContent+=' · lista: vence '+vsPend.validade;} // v79
 }
 function rotuloFoto1(){var t=motivoAtual==='VENCIDO'?'📷 Foto 1 — validade impressa no produto':(motivoAtual==='AVARIA'?'📷 Foto 1 — a avaria (rasgado, amassado…)':'📷 Foto 1 — validade ou avaria');$('btFotoAv').textContent=(fotoAtual?'✅ ':'')+t;}
+// v272: validade do vencido digitada (dd/mm/aaaa); confere se a data existe, se não é futura e pede confirmação quando é a data de hoje
+function valMasc(el){var d=el.value.replace(/\D/g,'').slice(0,8);el.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):(d.length>2?d.slice(0,2)+'/'+d.slice(2):d);valHojeOk='';}
+var valHojeOk='';
+function valLer(tx){var m=String(tx||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return {erro:'Digite a validade completa: dia, mês e ano (dd/mm/aaaa)'};var d=+m[1],mo=+m[2],a=+m[3],dt=new Date(a,mo-1,d);if(dt.getFullYear()!==a||dt.getMonth()!==mo-1||dt.getDate()!==d||a<2020)return {erro:'Essa data não existe — confira a validade impressa'};var h=new Date();h.setHours(0,0,0,0);if(dt>h)return {erro:'Essa validade ainda não venceu — confira a data impressa no produto'};return {txt:tx,hoje:dt.getTime()===h.getTime()};}
 function setMotivo(m){motivoAtual=m;$('btVenc').classList.toggle('on',m==='VENCIDO');$('btAvar').classList.toggle('on',m==='AVARIA');$('validade').style.display=m==='VENCIDO'?'block':'none';rotuloFoto1();vibra();}
 function lerFoto(inp,btn,prev,cb){
   var f=inp.files[0];if(!f)return;inp.value='';
@@ -1773,10 +1777,10 @@ function salvar(){
   var reg;
   if(tipoAtual==='AVARIA'){
     if(!motivoAtual){toast('Marque VENCIDO ou AVARIA','err');return;}
-    if(motivoAtual==='VENCIDO'&&!$('validade').value){toast('Informe a data de validade','err');return;}
+    var vL=null;if(motivoAtual==='VENCIDO'){if(!$('validade').value){toast('Digite a validade impressa no produto','err');return;}vL=valLer($('validade').value);if(vL.erro){toast(vL.erro,'err');return;}if(vL.hoje&&valHojeOk!==vL.txt){valHojeOk=vL.txt;toast('A validade é HOJE mesmo? Confira na embalagem e toque em salvar de novo','err');return;}}
     if(!fotoAtual){toast(motivoAtual==='VENCIDO'?'Falta a foto 1: a validade impressa':'Falta a foto 1: a avaria','err');return;}
     if(!fotoAtual2){toast('Falta a foto 2: os produtos mostrando a quantidade','err');return;}
-    var v=$('validade').value;var vd=v?v.split('-').reverse().join('/'):'';
+    var vd=vL?vL.txt:'';valHojeOk='';
     reg={acao:'salvarAvaria',id:uuid(),token:token,quem:quem,tipo:'AVARIA',motivo:motivoAtual,validade:vd,codigo:p.codigo,sku:p.sku,desc:p.desc||'NÃO CADASTRADO',qtd:qtd,un:p.un,foto:fotoAtual,foto2:fotoAtual2};
     if(vsPend&&motivoAtual==='VENCIDO')reg.vsId=vsPend.id; // v79: baixa feita pelo RETIREI da lista
   } else {
@@ -1810,7 +1814,7 @@ var PEDIDO_POR=['Celio','Amanda','Ana Paula','Paulo','Vanda'],pedidoPor=null;
 function ehDelivery(){var q=semAc(quem||'').toLowerCase().trim();return (q==='delivery'||q==='ney')&&tipoAtual==='PROPRIO';} // Delivery e Ney escolhem quem pediu
 function renderPed(){var b=$('pedBts');b.innerHTML='';PEDIDO_POR.forEach(function(n){var x=document.createElement('button');x.textContent=n;if(n===pedidoPor)x.className='on';x.onclick=function(){pedidoPor=n;vibra();renderPed();};b.appendChild(x);});}
 // v271: selo de status do registro de avaria/vencido (PENDENTE, BAIXADO com o nº da baixa, COBERTO POR CONTAGEM, NAO LANCAR)
-function avStatus(it){var st=String(it.status||'PENDENTE'),nb=(String(it.lanc||'').match(/(\d{4,})\s*$/)||[])[1],c={PENDENTE:['#fef3c7','#92400e','⏳ aguardando baixa'],BAIXADO:['#dcfce7','#166534','✅ baixado'+(nb?' · baixa nº '+nb:(it.lanc?' · '+it.lanc:''))+(it.lancEm?' · '+String(it.lancEm).slice(0,5):'')],'COBERTO POR CONTAGEM':['#e0e7ff','#3730a3','📦 coberto pela contagem'+(it.lanc?' · '+it.lanc:'')],'NAO LANCAR':['#f1f5f9','#475569','✖️ não vai ser lançado'+(it.lanc?' · '+it.lanc:'')]}[st]||['#f1f5f9','#475569',st];return '<br><span class="avSt" style="background:'+c[0]+';color:'+c[1]+'">'+esc(c[2])+'</span>';}
+function avStatus(it){var st=String(it.status||'PENDENTE'),nb=(String(it.lanc||'').match(/(\d{4,})\s*$/)||[])[1],c={PENDENTE:['#fef3c7','#92400e','⏳ aguardando baixa'],BAIXADO:['#dcfce7','#166534','✅ baixado'+(nb?' · baixa nº '+nb:(it.lanc?' · '+it.lanc:''))+(it.lancEm?' · '+String(it.lancEm).slice(0,5):'')],'COBERTO POR CONTAGEM':['#e0e7ff','#3730a3','📦 coberto pela contagem'+(it.lanc?' · '+it.lanc:'')],'NAO LANCAR':['#f1f5f9','#475569','✖️ não vai ser lançado'+(it.lanc?' · '+it.lanc:'')]}[st]||['#f1f5f9','#475569',st];return '<br><span class="avSt" style="background:'+c[0]+';color:'+c[1]+'">'+esc(c[2])+'</span>'+(it.rel?' <span class="avSt" style="background:#ede9fe;color:#5b21b6">📄 em relatório · '+esc(it.rel)+'</span>':'');} // v272: selo do relatório de fornecedor
 function carregarUltimos(){
   var tipoReq=tipoAtual==='AVARIA'?'AVARIA':NOMES_TIPO[tipoAtual];
   api({acao:'ultimos',quem:quem,tipo:tipoReq}).then(function(r){
