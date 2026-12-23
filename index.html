@@ -1193,6 +1193,11 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
   <div class="faixa pend"><span>🚪 ABASTECER O CONTAINER</span><button onclick="irTipo()">VOLTAR</button></div>
   <div id="abBox"><div class="pdVaz">Carregando…</div></div>
 </section>
+<!-- v270: 📦 CHEGOU NO CONTAINER (avisos do que chegou para o setor) -->
+<section class="tela" id="tCHG">
+  <div class="faixa pend" style="background:#14532d"><span>📦 CHEGOU NO CONTAINER</span><button onclick="irTipo()">VOLTAR</button></div>
+  <div id="chgBox"><div class="pdVaz">Carregando…</div></div>
+</section>
 <!-- v109: CONTAGEM DE ESTOQUE (quem conta) -->
 <section class="tela" id="tCE">
   <div class="faixa cta"><span id="faixaCE"></span><button onclick="irTipo()">VOLTAR</button></div>
@@ -1352,6 +1357,7 @@ if(t==='CONTAGEM'){irCont();return;}
   if(t==='SEMVENDA'){irPSV();return;} // v87
   if(t==='FECHA_CAIXA'){irCX();return;} // v230
   if(t==='CONT_ABASTECER'){irAB();return;} // v244 (tela)
+  if(t==='CHEGOU'){irCHG();return;} // v270
   if(t==='CONFERENCIA'){irConf();return;}
   var f=$('faixa');f.className='faixa '+t.toLowerCase();
   $('faixaTxt').textContent=NOMES_TIPO[t]+' · '+quem;
@@ -4347,6 +4353,7 @@ var HOME_ORDEM={lista:['MERCADO','PROPRIO','AVARIA','CONFERENCIA','REBAIXAS','CO
 function v9SubHtml(a,sub){
   var r=resumoCache||{},sel=function(n,t){return '<span class="v9Selo">'+n+'</span> '+esc(t);};
   if(a==='CONTAGEM_ESTOQUE'&&r.cta)return sel(r.cta,r.cta===1?'produto para contar':'produtos para contar');
+  if(a==='CHEGOU'&&r.chg!=null)return r.chg?sel(r.chg,r.chg===1?'aviso novo':'avisos novos'):esc('nenhum aviso novo · fica 7 dias'); // v270
   if(a==='POFF_FILA'&&r.pfFila!=null)return r.pfFila?sel(r.pfFila,r.pfFila===1?'preço para ativar':'preços para ativar'):(r.pfEm?r.pfEm+' em ativação':'nenhum preço esperando');
   if(a==='ETIQUETAS_FILA'&&r.etqFila!=null)return r.etqFila?sel(r.etqFila,'na fila para imprimir'):'nenhuma etiqueta na fila';
   if(a==='ETIQUETAS'&&r.etqProntas)return '✅ '+r.etqProntas+(r.etqProntas===1?' etiqueta pronta hoje':' etiquetas prontas hoje');
@@ -4679,7 +4686,7 @@ function v9Escolher(t){
   return false;
 }
 function v9Abrir(ab){
-  var m={contagem:'CONTAGEM_ESTOQUE',etiquetas:'ETIQUETAS',etqfila:'ETIQUETAS_FILA',pffila:'POFF_FILA'};
+  var m={contagem:'CONTAGEM_ESTOQUE',etiquetas:'ETIQUETAS',etqfila:'ETIQUETAS_FILA',pffila:'POFF_FILA',chegou:'CHEGOU'};
   if(ab==='pffila'&&semAc(quem||'').toLowerCase().trim()==='celio'){irPF();return true;}
   if(m[ab]&&appsCache.indexOf(m[ab])>=0){escolherTipo(m[ab]);return true;}
   var cel=semAc(quem||'').toLowerCase().trim()==='celio';
@@ -5240,7 +5247,7 @@ function pnlFat(){
   if(todos.some(function(o){return vivos[pnlFatK(o)];}))h+='<button onclick="pnlFatPedir()" '+(nSel&&!pnlFatBusy?'':'disabled ')+'style="display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:800;color:#fff;margin:14px 0 6px;background:'+(nSel&&!pnlFatBusy?'#14532d':'#9ca3af')+'">'+(pnlFatBusy?'Gravando…':nSel?'✅ FATURAR '+(nSel===1?'A NOTA MARCADA':'AS '+nSel+' MARCADAS'):'Marque as notas para faturar')+'</button><div style="'+PNL_M+';text-align:center;margin-bottom:14px">O Claude te avisa no celular e pede o acesso ao computador antes de começar.</div>';
   return h+'<div style="'+PNL_M+';text-align:center;margin-bottom:16px">Lido da CONTROLE NF em '+esc(F.quando||'')+'</div>';
 }
-function pnlNotas(){return pnlFat()+pnlArea('📥','nf-entrada','Sem entrada no Plenus',12)+pnlArea('🏷️','rebaixas','Rebaixas',6);}
+function pnlNotas(){return pnlFat()+pnlChg()+pnlArea('📥','nf-entrada','Sem entrada no Plenus',12)+pnlArea('🏷️','rebaixas','Rebaixas',6);}
 function pnlSite(){return pnlArea('🛒','site','Site DeliveryVip',8)+pnlArea('🎟️','site-scanntech','Site — Scanntech',8)+pnlArea('📷','fotos-site','Fotos do site',20)+pnlArea('📦','cadastros','Cadastros no site',8);}
 function pnlVal(){
   var l=[];if(pnlC.validades&&pnlC.validades.pessoas)l.push(pnlC.validades);(pnlC.semanas||[]).forEach(function(s){l.push(s);});
@@ -5265,6 +5272,31 @@ var AGC_DS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 function agcDd(d){return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2);}
 function agcDatas(){var h=new Date();h.setHours(0,0,0,0);var a=new Date(h);a.setDate(a.getDate()+1);var s=new Date(h);s.setDate(s.getDate()+((8-s.getDay())%7||7));var m=new Date(h.getFullYear(),h.getMonth()+1,1);
   return {DIA:AGC_DS[a.getDay()].slice(0,3)+' '+agcDd(a),SEMANA:'Seg '+agcDd(s),MES:AGC_DS[m.getDay()].slice(0,3)+' '+agcDd(m)};}
+// ----- v270 (tela) · v285 (servidor): 📦 CHEGOU NO CONTAINER — o que chegou para o setor (lista de 7 dias + botão VI) -----
+HOME_DEF.CHEGOU=['LOJA E RECEBIMENTO','Chegou no container','produtos que chegaram para o seu setor','#14532d','conf'];NOMES_TIPO.CHEGOU='CHEGOU NO CONTAINER';HOME_ORDEM.lista.push('CHEGOU');
+var chgD=null,chgAb={},chgEnv='';
+function irCHG(){pararCamera();mostrar('tCHG');if(!chgD){try{chgD=JSON.parse(localStorage.getItem('ci_chg')||'null');}catch(e){}}chgRender();chgCarregar();}
+function chgGuarda(r){chgD=r;try{localStorage.setItem('ci_chg',JSON.stringify(r));}catch(e){}if(resumoCache){resumoCache.chg=(r.avisos||[]).filter(function(a){return !a.vistoPor;}).length;}}
+function chgCarregar(){api({acao:'chegou',quem:quem}).then(function(r){if(r&&r.ok){chgGuarda(r);chgRender();}else{v9Erro(r);chgRender();}}).catch(function(){toast('Sem conexão — tente de novo','err');});}
+function chgVi(id){if(chgEnv)return;vibra();chgEnv=id;chgRender();v9Api({acao:'chegouVi',id:id},function(r){chgEnv='';chgGuarda(r);toast('Registrado: visto','ok');chgRender();},function(){chgEnv='';chgRender();});}
+function chgQ(i){var q=Number(i.qtd)||0;return (Math.round(q*100)/100).toString().replace('.',',')+' '+esc(i.un||'UN');}
+function chgRender(){var box=$('chgBox');if(!box)return;if(!chgD){box.innerHTML='<div class="pdVaz">Carregando…</div>';return;}
+  var L=chgD.avisos||[],h='';
+  if(!L.length){box.innerHTML='<div class="pdVaz">Nenhum aviso nos últimos '+(chgD.dias||7)+' dias.<br>Quando uma nota com produto do seu setor for conferida, a lista aparece aqui.</div>';return;}
+  L.forEach(function(a){var novo=!a.vistoPor,ab=novo||chgAb[a.id],its=a.itens||[];
+    h+='<div class="ctCard" style="'+(novo?'border-color:#f59e0b;background:#fffbeb':'')+'">';
+    h+='<div onclick="chgAb[\''+a.id+'\']=!chgAb[\''+a.id+'\'];chgRender()" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:18px;font-weight:800;color:#0f172a">Chegou dia '+esc(String(a.dia||'').slice(0,5))+'</div><span style="flex:none;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;'+(novo?'background:#fef3c7;color:#92400e">NOVO':(a.sai<=2?'background:#e2e8f0;color:#475569">SAI EM '+a.sai+(a.sai===1?' DIA':' DIAS'):'background:#dcfce7;color:#166534">VISTO'))+'</span></div>';
+    h+='<div class="ctSub" style="margin-top:2px">'+esc(a.forn)+' · NF '+esc(a.nf)+' · '+its.length+(its.length===1?' produto':' produtos')+(a.conferente?' · conferido por '+esc(a.conferente)+(a.em?' às '+esc(String(a.em).slice(11,16)):''):'')+'</div>';
+    if(ab)h+='<div style="margin-top:8px">'+its.map(function(i){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #e2e8f0;font-size:15px"><span>'+esc(i.desc)+'</span><span style="flex:none;font-weight:800;color:#475569">'+chgQ(i)+'</span></div>';}).join('')+'</div>';
+    if(novo)h+='<button type="button" onclick="chgVi(\''+a.id+'\')" '+(chgEnv?'disabled':'')+' style="display:block;width:100%;border:0;border-radius:14px;background:#0e7490;color:#fff;font-size:17px;font-weight:800;padding:16px 12px;margin-top:10px;opacity:'+(chgEnv?'.6':'1')+'">'+(chgEnv===a.id?'Enviando…':'👍 VI — ESTÁ NO CONTAINER')+'</button>';
+    else h+='<div style="color:#166534;font-size:14px;font-weight:700;margin-top:8px">✓ visto por '+esc(a.vistoPor)+' · '+esc(String(a.vistoEm||'').slice(0,5)+' '+String(a.vistoEm||'').slice(11,16))+(ab?'':' <span style="color:#64748b;font-weight:600">· toque para ver a lista</span>')+'</div>';
+    h+='</div>';});
+  h+='<div class="ctSub" style="padding:2px 4px 14px">Cada aviso fica aqui por '+(chgD.dias||7)+' dias e depois some sozinho.</div>';
+  box.innerHTML=h;}
+function pnlChg(){var L=(pnlC&&pnlC.chg)||null;if(!L)return '';
+  var h=pnlFatTit('📦 Chegou no container',L.length?L.filter(function(a){return !a.vistoPor;}).length+' sem ver':'últimos 7 dias');
+  if(!L.length)return h+'<div style="'+PNL_M+';padding:2px 4px 6px">Nenhum aviso nos últimos 7 dias.</div>';
+  return h+L.map(function(a){var n=(a.itens||[]).length;return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:8px;background:#fff"><div><b style="font-size:15px">'+esc(a.forn)+' · chegou '+esc(String(a.dia||'').slice(0,5))+'</b><div style="'+PNL_M+'">'+esc(a.grupo)+' · '+n+(n===1?' produto':' produtos')+' · aviso '+esc(String(a.em||'').slice(11,16))+'</div></div><span style="flex:none;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;'+(a.vistoPor?'background:#dcfce7;color:#166534">VISTO '+esc(String(a.vistoEm||'').slice(11,16)):'background:#fef3c7;color:#92400e">AINDA NÃO VIRAM')+'</span></div>';}).join('');}
 // ----- v244 (tela) · v253 (servidor): 🚪 ABASTECER O COMPARTIMENTO 3 — quem abastece pausa o ventilador e avisa quando terminou -----
 HOME_DEF.CONT_ABASTECER=['LOJA E RECEBIMENTO','Abastecer o container','pausar o ventilador do compartimento 3','#0e7490','conf'];NOMES_TIPO.CONT_ABASTECER='ABASTECER O CONTAINER';HOME_ORDEM.lista.push('CONT_ABASTECER');
 var abD=null,abTimer=null,abEnv='',abN=0;
