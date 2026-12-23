@@ -1258,7 +1258,12 @@ var SUPA_MODS=[{n:'TEMP',re:/^cont(Tela|Cfg|Cmd)$/,le:/^contTela$/},{n:'ETQ',re:
   {n:'CX',re:/^cx(Dia|Painel|Ano|Salvar|Turno|Fechar|Reabrir|NaoAbriu|PlenusSalvar|OpsMudar|Conc|Conciliar|ConcNota|ConcGrupo|Canc|CancPlenus|CancApagar)$/,le:/^cx(Dia|Painel|Ano|Conc)$/},
   /* v267: ✅ Validades direto no banco (etapa 1). Gravação que mexe em planilha de fora volta sozinha para o Apps Script, só naquela chamada.
      Ficam no Apps Script: cvAvulso, localDecidir, vfAchei (sempre gravam em planilha de fora) e vencidoDesfazer (Drive). */
-  {n:'VAL',re:/^(validades|vencidos|acharLista|vfResumo|vfLista|cvAvInfo|cvValCheck|cvRebSit|locaisOpcoes|cvSalvar|trocaFeita|vencidoNaoEncontrado|acharResp|acharPedir|localSugerir|vfResponder|vfSumido)$/,le:/^(validades|vencidos|acharLista|vfResumo|vfLista|cvAvInfo|cvValCheck|cvRebSit|locaisOpcoes)$/}];
+  {n:'VAL',re:/^(validades|vencidos|acharLista|vfResumo|vfLista|cvAvInfo|cvValCheck|cvRebSit|locaisOpcoes|cvSalvar|trocaFeita|vencidoNaoEncontrado|acharResp|acharPedir|localSugerir|vfResponder|vfSumido)$/,le:/^(validades|vencidos|acharLista|vfResumo|vfLista|cvAvInfo|cvValCheck|cvRebSit|locaisOpcoes)$/},
+  /* v268: abrir o app (HOME), baixa de consumo (BX) e contagem (CTA) direto no banco. resumoHome continua no Apps Script (lê 29 abas e traz o quadro do ponto);
+     salvarAvaria também (foto no Drive). */
+  {n:'HOME',re:/^(pessoas|apps|atalhos|pinStatus)$/,le:/^(pessoas|apps|atalhos|pinStatus)$/},
+  {n:'BX',re:/^(salvar|ultimos|excluir|hfMaisUsados|hfAprender|consSku)$/,le:/^(ultimos|hfMaisUsados|consSku)$/},
+  {n:'CTA',re:/^(contagem|salvarContagem|ctaMinhas|ctaInfo|ctaContar|ctaCorrigir|ctaGestao|ctaDecidir|ctaPedir)$/,le:/^(contagem|ctaMinhas|ctaInfo|ctaGestao)$/}];
 function supaMod(a){a=String(a||'');for(var i=0;i<SUPA_MODS.length;i++)if(SUPA_MODS[i].re.test(a))return SUPA_MODS[i];return null;}
 function supaPost(p){return fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();});}
 function supaAquece(telas){telas=telas||['contTela'];var m=supaMod(telas[0]);if(!m||!/^https?:/.test(API_URL)||Date.now()<(supaOff[m.n]||0)||Date.now()-(supaQuente[m.n]||0)<40000)return;supaQuente[m.n]=Date.now();try{supaPost({acao:'aquecer',telas:telas}).catch(function(){});}catch(e){}}
@@ -3262,7 +3267,9 @@ function renderHome(){
     var sub=d[2];
     if(a==='VAL_AVULSO'&&appsCache.indexOf('VAL_ACHAR')>=0)sub='lançar validade e 🔎 achar na loja'; // v179
     if(a==='CONFERENCIA')supaAquece(['conferencias','confItens','salvarConfItem','buscar']);
-    if(a==='VALIDADES'||a==='VAL_ACHAR')supaAquece(['validades','cvSalvar','acharLista']); // v267 // v218: acorda a função do banco já na tela inicial
+    if(a==='VALIDADES'||a==='VAL_ACHAR')supaAquece(['validades','cvSalvar','acharLista']); // v267
+    if(a==='MERCADO'||a==='PROPRIO')supaAquece(['salvar','ultimos']); // v268
+    if(a==='CONTAGEM'||a==='CONTAGEM_ESTOQUE')supaAquece([a==='CONTAGEM'?'contagem':'ctaMinhas','ctaContar']); // v268 // v218: acorda a função do banco já na tela inicial
     if(a==='CONFERENCIA'&&resumoCache.conf!=null)sub=resumoCache.conf?(resumoCache.conf+(resumoCache.conf===1?' nota esperando':' notas esperando')):'nenhuma nota esperando';
     if(a==='REBAIXAS'&&resumoCache.reb!=null)sub=(resumoCache.reb?(resumoCache.reb+(resumoCache.reb===1?' vigente':' vigentes')):'nenhuma vigente')+(resumoCache.rss?' · 🔎 '+resumoCache.rss+' sem saldo para conferir':''); // v168
     if(a==='SEMVENDA'&&resumoCache.psv)sub=resumoCache.psv; // v87
