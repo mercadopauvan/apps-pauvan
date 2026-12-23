@@ -1078,7 +1078,7 @@ ul.vs li .desf{margin-top:8px;border:1px solid #d97706;background:#fff;color:#b4
   <div id="cardEtiq" style="display:none;margin-top:8px;font-size:14px;color:#14532d;font-weight:600"></div>
   <div id="cardAv" style="display:none">
     <div class="mot"><button id="btVenc" onclick="setMotivo('VENCIDO')">⏰ VENCIDO</button><button id="btAvar" onclick="setMotivo('AVARIA')">💥 AVARIA</button></div>
-    <input type="text" id="validade" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="Validade impressa no produto (dd/mm/aaaa)" oninput="valMasc(this)" style="display:none"><!-- v272: digitada, sem calendário (o calendário abria no dia de hoje e a validade ficava igual à data do registro) -->
+    <input type="text" id="validade" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="Validade impressa (dd/mm/aaaa ou mm/aaaa)" oninput="valMasc(this)" style="display:none"><div id="valDica" style="display:none;font-size:13px;font-weight:700;color:#5b21b6;margin:-2px 0 6px"></div><!-- v272: digitada, sem calendário (o calendário abria no dia de hoje e a validade ficava igual à data do registro) -->
     <div class="fotoBox"><img id="fotoPrev" alt=""><button class="btn sec" id="btFotoAv" style="flex:1;margin:0;padding:12px" onclick="document.getElementById('fotoAv').click()">📷 Foto 1</button></div>
     <div class="fotoBox"><img id="fotoPrev2" alt=""><button class="btn sec" id="btFotoAv2" style="flex:1;margin:0;padding:12px" onclick="document.getElementById('fotoAv2').click()">📷 Foto 2 — produtos (mostrando a quantidade)</button></div>
     <input type="file" id="fotoAv" accept="image/*" capture="environment">
@@ -1737,7 +1737,7 @@ function abrirCard(p){
   if(pcT){$('cardUn').textContent='pct';et.innerHTML='📦 <b>'+esc(pcT.t)+'</b><br>'+esc(pcT.s);et.style.cssText='display:block;margin-top:8px;font-size:14px;font-weight:600;background:#fff7ed;color:#9a3412;border:1px solid #fdba74;border-radius:10px;padding:8px 10px';}
   var av=tipoAtual==='AVARIA';
   $('cardAv').style.display=av?'block':'none';$('card').classList.toggle('compacto',av);
-  if(av){motivoAtual=null;fotoAtual='';fotoAtual2='';$('btVenc').classList.remove('on');$('btAvar').classList.remove('on');$('validade').style.display='none';$('validade').value='';$('fotoPrev').style.display='none';$('fotoPrev').src='';$('fotoPrev2').style.display='none';$('fotoPrev2').src='';rotuloFoto1();$('btFotoAv2').textContent='📷 Foto 2 — produtos (mostrando a quantidade)';}
+  if(av){motivoAtual=null;fotoAtual='';fotoAtual2='';$('btVenc').classList.remove('on');$('btAvar').classList.remove('on');$('validade').style.display='none';$('validade').value='';valDica();$('fotoPrev').style.display='none';$('fotoPrev').src='';$('fotoPrev2').style.display='none';$('fotoPrev2').src='';rotuloFoto1();$('btFotoAv2').textContent='📷 Foto 2 — produtos (mostrando a quantidade)';}
   var dl=ehDelivery();$('cardPara').style.display=dl?'block':'none';pedidoPor=null;if(dl)renderPed(); // v66
   $('card').classList.add('on');
   if(kg&&!p.pesoSug&&!av)setTimeout(function(){q.focus();},100);
@@ -1745,10 +1745,11 @@ function abrirCard(p){
 }
 function rotuloFoto1(){var t=motivoAtual==='VENCIDO'?'📷 Foto 1 — validade impressa no produto':(motivoAtual==='AVARIA'?'📷 Foto 1 — a avaria (rasgado, amassado…)':'📷 Foto 1 — validade ou avaria');$('btFotoAv').textContent=(fotoAtual?'✅ ':'')+t;}
 // v272: validade do vencido digitada (dd/mm/aaaa); confere se a data existe, se não é futura e pede confirmação quando é a data de hoje
-function valMasc(el){var d=el.value.replace(/\D/g,'').slice(0,8);el.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):(d.length>2?d.slice(0,2)+'/'+d.slice(2):d);valHojeOk='';}
+function valMasc(el){var d=el.value.replace(/\D/g,''),my=d.length>=4&&d.slice(2,4)==='20';d=d.slice(0,my?6:8);el.value=my?d.slice(0,2)+'/'+d.slice(2):(d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):(d.length>2?d.slice(0,2)+'/'+d.slice(2):d));valHojeOk='';valDica();} // v273: aceita também só mês e ano (mm/aaaa)
 var valHojeOk='';
-function valLer(tx){var m=String(tx||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return {erro:'Digite a validade completa: dia, mês e ano (dd/mm/aaaa)'};var d=+m[1],mo=+m[2],a=+m[3],dt=new Date(a,mo-1,d);if(dt.getFullYear()!==a||dt.getMonth()!==mo-1||dt.getDate()!==d||a<2020)return {erro:'Essa data não existe — confira a validade impressa'};var h=new Date();h.setHours(0,0,0,0);if(dt>h)return {erro:'Essa validade ainda não venceu — confira a data impressa no produto'};return {txt:tx,hoje:dt.getTime()===h.getTime()};}
-function setMotivo(m){motivoAtual=m;$('btVenc').classList.toggle('on',m==='VENCIDO');$('btAvar').classList.toggle('on',m==='AVARIA');$('validade').style.display=m==='VENCIDO'?'block':'none';rotuloFoto1();vibra();}
+function valDica(){var e=$('valDica');if(!e)return;var m=String($('validade').value).match(/^(\d{2})\/(\d{4})$/),ok=m&&+m[1]>=1&&+m[1]<=12&&$('validade').style.display!=='none';e.style.display=ok?'block':'none';if(ok)e.textContent='Só mês e ano: vai gravar '+('0'+new Date(+m[2],+m[1],0).getDate()).slice(-2)+'/'+m[1]+'/'+m[2]+' (último dia do mês)';}
+function valLer(tx){tx=String(tx||'');var h=new Date();h.setHours(0,0,0,0);var q=tx.match(/^(\d{2})\/(\d{4})$/);if(q){var mq=+q[1],aq=+q[2];if(mq<1||mq>12||aq<2020)return {erro:'Esse mês não existe — confira a validade impressa'};var fim=new Date(aq,mq,0);if(fim>h)return {erro:'Esse mês ainda não terminou — se a embalagem tem o dia, digite a data completa'};return {txt:('0'+fim.getDate()).slice(-2)+'/'+q[1]+'/'+q[2],hoje:fim.getTime()===h.getTime()};}var m=tx.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return {erro:'Digite a validade impressa: dd/mm/aaaa, ou mm/aaaa se a embalagem só tiver mês e ano'};var d=+m[1],mo=+m[2],a=+m[3],dt=new Date(a,mo-1,d);if(dt.getFullYear()!==a||dt.getMonth()!==mo-1||dt.getDate()!==d||a<2020)return {erro:'Essa data não existe — confira a validade impressa'};if(dt>h)return {erro:'Essa validade ainda não venceu — confira a data impressa no produto'};return {txt:tx,hoje:dt.getTime()===h.getTime()};}
+function setMotivo(m){motivoAtual=m;$('btVenc').classList.toggle('on',m==='VENCIDO');$('btAvar').classList.toggle('on',m==='AVARIA');$('validade').style.display=m==='VENCIDO'?'block':'none';valDica();rotuloFoto1();vibra();}
 function lerFoto(inp,btn,prev,cb){
   var f=inp.files[0];if(!f)return;inp.value='';
   var antes=btn.textContent;btn.textContent='Preparando foto…';
@@ -1777,7 +1778,7 @@ function salvar(){
   var reg;
   if(tipoAtual==='AVARIA'){
     if(!motivoAtual){toast('Marque VENCIDO ou AVARIA','err');return;}
-    var vL=null;if(motivoAtual==='VENCIDO'){if(!$('validade').value){toast('Digite a validade impressa no produto','err');return;}vL=valLer($('validade').value);if(vL.erro){toast(vL.erro,'err');return;}if(vL.hoje&&valHojeOk!==vL.txt){valHojeOk=vL.txt;toast('A validade é HOJE mesmo? Confira na embalagem e toque em salvar de novo','err');return;}}
+    var vL=null;if(motivoAtual==='VENCIDO'){if(!$('validade').value){toast('Digite a validade impressa no produto','err');return;}vL=valLer($('validade').value);if(vL.erro){toast(vL.erro,'err');return;}if(vL.hoje&&valHojeOk!==vL.txt&&/^\d{2}\/\d{2}\/\d{4}$/.test($('validade').value)){valHojeOk=vL.txt;toast('A validade é HOJE mesmo? Confira na embalagem e toque em salvar de novo','err');return;}}
     if(!fotoAtual){toast(motivoAtual==='VENCIDO'?'Falta a foto 1: a validade impressa':'Falta a foto 1: a avaria','err');return;}
     if(!fotoAtual2){toast('Falta a foto 2: os produtos mostrando a quantidade','err');return;}
     var vd=vL?vL.txt:'';valHojeOk='';
