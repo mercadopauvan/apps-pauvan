@@ -5153,7 +5153,7 @@ function pnlHoje(){
   var s=(pnlC.serie||[]),u=s[s.length-1],vd=u&&pnlC.vendas&&pnlC.dia===u.dia?(pnlC.vendas.dados||{}):null,h='';
   h+='<div onclick="pnlIr(\'vendas\')" style="'+PNL_C+';background:#14532d;border-color:#14532d;color:#fff"><div style="font-size:12px;opacity:.85">'+(u?'Vendas de '+esc(u.dia.slice(0,5))+' ('+pnlDs(u.dia)+')':'Vendas')+'</div><div style="font-size:30px;font-weight:800;letter-spacing:-.5px">'+(u?pnlBrl(u.total):'—')+'</div><div style="font-size:13px;opacity:.9">'+(u?(u.itens!==''?esc(u.itens)+' itens':'')+(u.variacao?' · <b>'+esc(u.variacao)+'</b>':'')+(vd&&vd.semana!=null?'<br>Semana até esse dia: '+pnlBrl(vd.semana):''):'Ainda sem venda gravada')+'</div></div>';
   var dec=(resumoCache||{}).dec,fa=pnlIt('nf-faturar'),en=pnlIt('nf-entrada');
-  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div onclick="irDEC()" style="'+PNL_C+';margin:0"><div style="'+PNL_M+'">Para você decidir</div><div style="font-size:26px;font-weight:800">'+(dec!=null?dec:'—')+'</div><div style="'+PNL_M+'">abrir Decisões →</div></div><div onclick="pnlIr(\'notas\')" style="'+PNL_C+';margin:0"><div style="'+PNL_M+'">Notas paradas</div><div style="font-size:15px;font-weight:800;line-height:1.3;margin:4px 0">'+esc((fa&&fa.rotulo)||'—')+'<br>'+esc((en&&en.rotulo)||'—')+'</div><div style="'+PNL_M+'">ver notas →</div></div></div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div onclick="irDEC()" style="'+PNL_C+';margin:0"><div style="'+PNL_M+'">Para você decidir</div><div style="font-size:26px;font-weight:800">'+(dec!=null?dec:'—')+'</div><div style="'+PNL_M+'">abrir Decisões →</div></div><div onclick="pnlIr(\'notas\')" style="'+PNL_C+';margin:0"><div style="'+PNL_M+'">Notas paradas</div><div style="font-size:15px;font-weight:800;line-height:1.3;margin:4px 0">'+esc(pnlC.ffi?(((pnlC.ffi.esperando||[]).length)+' a faturar'+((pnlC.ffi.fila||[]).length?' · '+pnlC.ffi.fila.length+' na fila':'')):((fa&&fa.rotulo)||'—'))+'<br>'+esc((en&&en.rotulo)||'—')+'</div><div style="'+PNL_M+'">ver notas →</div></div></div>';
   var pr=pnlIt('promocao');
   if(pr){var pp=[];if(pr.ativos!=null)pp.push(pr.ativos+' produtos ativos');if(pr.campanha!=null)pp.push(pr.campanha+' da campanha');if(pr.rebaixa!=null)pp.push(pr.rebaixa+' rebaixas');if(pr.scanntech!=null)pp.push(pr.scanntech+' Scanntech');
     h+=pnlCard('🏷️ Promoção vigente',pr.inicio||pr.fim?pnlPill((pr.inicio||'')+(pr.fim?' a '+pr.fim:''),'info'):'','<div style="font-size:15px;font-weight:700">'+esc(pr.nome||'—')+'</div><div style="'+PNL_M+'">'+esc(pp.join(' · '))+'</div>'+(pr.proxima?'<div style="'+PNL_M+';margin-top:4px;color:#9a3412;font-weight:700">Próxima: '+esc(pr.proxima)+'</div>':''));}
@@ -5193,7 +5193,47 @@ function pnlVendas(){
   if(c.itens&&c.itens.length)h+=pnlCard('🧾 Controle de caixa'+(c.pagamentos?' — outros':''),'',pnlLista(c.itens));
   return h;
 }
-function pnlNotas(){return pnlArea('💲','nf-faturar','A faturar',12)+pnlArea('📥','nf-entrada','Sem entrada no Plenus',12)+pnlArea('🏷️','rebaixas','Rebaixas',6);}
+/* v269 (Celio 22/12/2026): 💲 Notas a faturar. O Celio marca as notas e dá OK; o pedido vai para a fila (aba FATURAR FILA) e uma tarefa do Claude fatura no Plenus,
+   pedindo o acesso ao computador antes. Nota pela metade só pode ser marcada com a conferência concluída; nota esperando preço resolve nas Decisões. */
+var pnlFatSel={},pnlFatBusy=false,pnlFatL=[];
+function pnlFatK(o){return o.nf+'|'+o.forn;}
+function pnlFatTag(t,c){var k={ok:'background:#dcfce7;color:#166534',warn:'background:#fef3c7;color:#92400e',info:'background:#dbeafe;color:#1e40af'}[c]||'background:#f3f4f6;color:#374151';return '<span style="display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:6px 4px 0 0;'+k+'">'+esc(t)+'</span>';}
+function pnlFatLinha(o,tipo){
+  var k=pnlFatK(o),on=!!pnlFatSel[k],trava=o.naFila||(tipo==='m'&&!o.livre),sub,tags='';
+  if(tipo==='e'){sub='Entrada '+esc(String(o.ent||'').slice(0,5))+' · '+(o.dias?'esperando há '+o.dias+(o.dias===1?' dia':' dias'):'entrou hoje')+(o.itens?' · '+o.itens+(o.itens===1?' item':' itens'):'');
+    if(o.bonif)tags+=pnlFatTag('bonificada','info');if(o.conf==='CONCLUIDA')tags+=pnlFatTag('conferida','ok');else if(o.conf==='PENDENTE')tags+=pnlFatTag('ainda não conferida','warn');else if(o.conf==='FORA')tags+=pnlFatTag('fora da conferência do app','');}
+  else{sub='Faturada em '+esc(String(o.fat||'').slice(0,5))+'. Falta: '+esc(String(o.falta||'').replace(/^\s*falta(\s+faturar)?[:\s]*/i,''));tags+=o.livre?pnlFatTag('conferência concluída','ok'):pnlFatTag('travada: '+(o.motivo||''),'warn');}
+  if(o.naFila)tags+=pnlFatTag('já está na fila','info');
+  return '<div '+(trava?'':'onclick="pnlFatMarca('+(pnlFatL.push(k)-1)+')" ')+'style="display:flex;gap:12px;align-items:flex-start;border:1.5px solid '+(on?'#16a34a':'#e2e8f0')+';background:'+(on?'#f0fdf4':'#fff')+';border-radius:14px;padding:12px;margin-bottom:8px'+(trava?';opacity:.6':'')+'"><div style="flex:none;width:26px;height:26px;border-radius:8px;border:2px solid '+(on?'#16a34a':'#94a3b8')+';background:'+(on?'#16a34a':trava?'#f1f5f9':'#fff')+';color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;margin-top:2px">'+(on?'✓':'')+'</div><div style="min-width:0"><b style="display:block;font-size:16px">'+esc(o.forn)+' · NF '+esc(o.nf)+'</b><div style="color:#64748b;font-size:13.5px;line-height:1.35;margin-top:2px">'+sub+'</div>'+tags+'</div></div>';
+}
+function pnlFatMarca(n){var k=pnlFatL[n];if(!k)return;vibra();if(pnlFatSel[k])delete pnlFatSel[k];else pnlFatSel[k]=1;pnlRender();}
+function pnlFatTit(t,d){return '<div style="font-size:13px;letter-spacing:.05em;color:#64748b;font-weight:800;margin:18px 2px 8px;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px"><span>'+t+'</span><span style="text-transform:none;letter-spacing:0;font-weight:600">'+d+'</span></div>';}
+function pnlFatGrava(p,msg){
+  if(pnlFatBusy)return;pnlFatBusy=true;pnlRender();p.acao='fatFila';
+  v9Api(p,function(r){pnlFatBusy=false;if(r.ffi){pnlC.ffi=r.ffi;try{localStorage.setItem('ci_pnl',JSON.stringify(pnlC));}catch(e){}}if(p.op==='PEDIR')pnlFatSel={};toast(typeof msg==='function'?msg(r):msg,'ok');if($('tPNL').classList.contains('on'))pnlRender();},function(){pnlFatBusy=false;if($('tPNL').classList.contains('on'))pnlRender();});
+}
+function pnlFatPedir(){
+  var F=pnlC.ffi||{},todos=(F.esperando||[]).concat(F.metade||[]),ns=todos.filter(function(o){return pnlFatSel[pnlFatK(o)];}).map(function(o){return {nf:o.nf,forn:o.forn};});
+  if(!ns.length)return toast('Marque pelo menos uma nota','err');
+  pnlFatGrava({op:'PEDIR',notas:JSON.stringify(ns)},function(r){return (r.pedidas===1?'1 nota foi':r.pedidas+' notas foram')+' para a fila do Claude';});
+}
+function pnlFatTirar(id){vibra();pnlFatGrava({op:'TIRAR',id:id},'Tirada da fila');}
+function pnlFat(){
+  var F=pnlC.ffi;
+  if(!F)return pnlCard('💲 Notas a faturar','','<div style="'+PNL_M+'">'+(pnlC.ffiErro?'Não consegui ler a CONTROLE NF agora ('+esc(pnlC.ffiErro)+').':'Atualize o app para ver as notas a faturar.')+'</div>');
+  var es=F.esperando||[],me=F.metade||[],pr=F.preco||[],fi=F.fila||[],todos=es.concat(me),vivos={},h='';
+  todos.forEach(function(o){if(!o.naFila&&(o.ent||o.livre))vivos[pnlFatK(o)]=1;});Object.keys(pnlFatSel).forEach(function(k){if(!vivos[k])delete pnlFatSel[k];});
+  var nSel=Object.keys(pnlFatSel).length;pnlFatL=[];
+  if(fi.length)h+='<div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:14px;padding:12px;margin-bottom:6px;font-size:14px;line-height:1.45">🕐 <b>Na fila do Claude: '+fi.length+(fi.length===1?' nota':' notas')+'</b>'+fi.map(function(x){return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px"><span>'+esc(x.forn)+' '+esc(x.nf)+' · '+(x.status==='FATURANDO'?'<b>faturando agora</b>':'pedida '+esc(String(x.quando||'').slice(0,5)+' às '+String(x.quando||'').slice(11,16)))+'</span>'+(x.status==='PEDIDO'?'<a onclick="pnlFatTirar(\''+esc(x.id)+'\')" style="flex:none;color:#1d4ed8;font-weight:700">tirar</a>':'')+'</div>';}).join('')+'</div>';
+  h+=pnlFatTit('Esperando faturamento',es.length?es.length+(es.length===1?' nota':' notas'):'nenhuma');
+  h+=es.length?es.map(function(o){return pnlFatLinha(o,'e');}).join(''):'<div style="'+PNL_M+';padding:0 4px 4px">Nenhuma nota com entrada esperando faturamento.</div>';
+  if(me.length)h+=pnlFatTit('Pela metade','falta algum item')+me.map(function(o){return pnlFatLinha(o,'m');}).join('');
+  if(pr.length)h+=pnlFatTit('Esperando o seu preço','resolve nas Decisões')+pr.map(function(x){return '<div onclick="irDEC()" style="border:1.5px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>'+esc(x.forn)+' · NF '+esc(x.nf)+'</b><br><span style="color:#64748b;font-size:13.5px">'+x.n+(x.n===1?' item aguardando':' itens aguardando')+' decisão de preço</span></div><span style="flex:none;color:#1d4ed8;font-weight:700;font-size:14px">abrir ›</span></div>';}).join('');
+  if((F.fora||[]).length)h+='<div style="'+PNL_M+';padding:2px 4px 0;line-height:1.4">Fora da lista: '+esc(F.fora.join(', '))+'.</div>';
+  if(todos.some(function(o){return vivos[pnlFatK(o)];}))h+='<button onclick="pnlFatPedir()" '+(nSel&&!pnlFatBusy?'':'disabled ')+'style="display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:800;color:#fff;margin:14px 0 6px;background:'+(nSel&&!pnlFatBusy?'#14532d':'#9ca3af')+'">'+(pnlFatBusy?'Gravando…':nSel?'✅ FATURAR '+(nSel===1?'A NOTA MARCADA':'AS '+nSel+' MARCADAS'):'Marque as notas para faturar')+'</button><div style="'+PNL_M+';text-align:center;margin-bottom:14px">O Claude te avisa no celular e pede o acesso ao computador antes de começar.</div>';
+  return h+'<div style="'+PNL_M+';text-align:center;margin-bottom:16px">Lido da CONTROLE NF em '+esc(F.quando||'')+'</div>';
+}
+function pnlNotas(){return pnlFat()+pnlArea('📥','nf-entrada','Sem entrada no Plenus',12)+pnlArea('🏷️','rebaixas','Rebaixas',6);}
 function pnlSite(){return pnlArea('🛒','site','Site DeliveryVip',8)+pnlArea('🎟️','site-scanntech','Site — Scanntech',8)+pnlArea('📷','fotos-site','Fotos do site',20)+pnlArea('📦','cadastros','Cadastros no site',8);}
 function pnlVal(){
   var l=[];if(pnlC.validades&&pnlC.validades.pessoas)l.push(pnlC.validades);(pnlC.semanas||[]).forEach(function(s){l.push(s);});
