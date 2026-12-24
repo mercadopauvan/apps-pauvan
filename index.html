@@ -4562,7 +4562,8 @@ function decCard(o){
     var ms=decMais[k]||(decMais[k]={c:o.custo>0?Number(o.custo).toFixed(2).replace('.',','):'',s:'',nm:'',er:0,d:7}),mkg=o.un==='KG';
     h+='<div class="decTop" style="color:#0f766e">➕ veio a mais'+(o.forn?' · '+esc(o.forn):'')+(o.nf?' · NF '+esc(o.nf):'')+(o.em?' · '+esc(String(o.em).slice(0,5)):'')+'</div><div class="decNm">'+esc(o.prod)+'</div>'
      +'<div>'+decPill(o.sku?'SKU '+esc(o.sku):'sem SKU')+decPill('<b>'+esc(maisQt(o))+'</b> a mais')+(o.saldo!=null?decPill('sistema '+esc(String(o.saldo).replace('.',','))):'')+decPill('👤 '+esc(o.quem))+(o.validade&&!/SEM/i.test(o.validade)?decPill('val. '+esc(o.validade)):'')+'</div>'
-     +(o.obsConf?'<div class="decAl" style="background:#f0fdfa;color:#115e59">'+esc(o.obsConf)+'</div>':'');
+     +(o.obsConf?'<div class="decAl" style="background:#f0fdfa;color:#115e59">'+esc(o.obsConf)+'</div>':'')
+     +(o.custoDe&&o.custo>0?'<div class="decLb">custo sugerido: <b>R$ '+esc(Number(o.custo).toFixed(2).replace('.',','))+(mkg?'/KG':'/UN')+'</b> — o mesmo produto na '+esc(o.custoDe)+' (o sistema ainda não tem custo dele). Confira antes de aceitar.</div>':''); // v274
     var mo=[['ENTRADA','Dar entrada sem nota','o Claude lança no Plenus na Rodada da noite, com o custo que você confirmar'],['NOTA','O fornecedor vai mandar nota','o cartão espera e volta para você'],['DEVOLVER','Devolver ao fornecedor',(o.quem||'a conferente')+' recebe o aviso para separar'],['RESOLVIDO','Já foi resolvido','só tira da lista; nada é lançado']];
     if(!decSel[k]||!mo.some(function(x){return x[0]===decSel[k];}))decSel[k]='ENTRADA';
     h+='<div class="decLb">O que fazer?</div>';mo.forEach(function(x){h+='<div class="decOp'+(decSel[k]===x[0]?' on':'')+'" data-op="'+x[0]+'">'+(decSel[k]===x[0]?'◉':'○')+' <b>'+esc(x[1])+'</b><br><small>'+esc(x[2])+'</small></div>';});
