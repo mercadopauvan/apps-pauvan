@@ -248,7 +248,7 @@ ul.citens li .q{font-size:12px;color:#15803d;font-weight:600}
 #cardTroca .val button{border:2px solid var(--borda);background:#fff;border-radius:12px;padding:10px 8px;font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
 #cardTroca .val button.on{border-color:#0e7490;background:#ecfeff;color:#0e7490}
 .codst{font-size:13px;font-weight:700;margin:4px 0 0;min-height:16px}
-.codst.ok{color:#15803d} .codst.novo{color:#b45309}
+.codst.ok{color:#15803d} .codst.novo{color:#b45309} .codst.outro{color:#fff;background:#b91c1c;padding:8px 10px;border-radius:8px;font-size:15px}
 .trsel{border:2px solid #f97316;background:#fff7ed;border-radius:12px;padding:10px;margin:8px 0;font-weight:700;font-size:15px}
 .trk{font-size:12px;color:#7c2d12;background:#ffedd5;border-radius:8px;padding:6px 8px;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
 .trk button{border:0;background:transparent;color:#b91c1c;font-weight:700;font-size:12px}
@@ -3407,16 +3407,28 @@ function buscarPreco(){
 $('pcIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();buscarPreco();}});
 SCAN_CB.fotoPreco=function(cod){$('pcIn').value=cod;vibra();consultarPreco(cod);};
 $('fotoPreco').addEventListener('change',function(){lerFotoPara(this,SCAN_CB.fotoPreco);});
-$('ccCodLido').addEventListener('change',checarCodLido);
+$('ccCodLido').addEventListener('change',function(){checarCodLido();});
 $('ccCodLido').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();checarCodLido();}});
-function checarCodLido(){
-  var cod=$('ccCodLido').value.replace(/\D/g,'');confCodLido=cod;confCodStatus='';var st=$('ccCodSt');st.className='codst';st.textContent='';
-  if(!cod)return;
+var confCodDesc='',confCodOutroOk='',confCodVisto=''; // v275
+function codOutro(){ // v275: SKU do código bipado quando ele é de OUTRO produto (não do item aberto); '' quando bate ou não dá para comparar
+  var m=/^OK:(\d+)$/.exec(confCodStatus||''),i=confItemAtual;if(!m||!i||!i.sku||i.combo)return '';
+  return Number(m[1])===Number(String(i.sku).replace(/\D/g,''))?'':m[1];
+}
+function codOutroMostra(){ // v275
+  var o=codOutro(),st=$('ccCodSt');if(!o)return false;
+  st.className='codst outro';st.textContent='✖ ATENÇÃO: este código é de OUTRO produto'+(confCodDesc?': '+confCodDesc:'')+' (SKU '+o+'). Você está no '+confItemAtual.produto+'. Confira se pegou o produto certo.';return true;
+}
+function checarCodLido(depois){
+  var cod=$('ccCodLido').value.replace(/\D/g,'');confCodLido=cod;confCodStatus='';confCodDesc='';confCodOutroOk='';var st=$('ccCodSt');st.className='codst';st.textContent='';
+  if(!cod){confCodVisto='';return;}
   st.textContent='Conferindo…';
   api({acao:'buscar',codigo:cod}).then(function(r){
-    if(r&&(r.ok||r.naoVender)){confCodStatus='OK:'+(r.sku||'');st.className='codst ok';st.textContent='✓ cadastrado'+(r.desc?': '+r.desc+' (SKU '+r.sku+')':'');}
+    if($('ccCodLido').value.replace(/\D/g,'')!==cod)return;
+    confCodVisto=cod;
+    if(r&&(r.ok||r.naoVender)){confCodStatus='OK:'+(r.sku||'');confCodDesc=r.desc||'';st.className='codst ok';st.textContent='✓ cadastrado'+(r.desc?': '+r.desc+' (SKU '+r.sku+')':'');if(codOutroMostra()){vibra();try{navigator.vibrate&&navigator.vibrate([200,100,200,100,200]);}catch(e){}}}
     else{confCodStatus='NOVO';st.className='codst novo';st.textContent='⚠ código não cadastrado — vai ficar registrado para o Celio';}
-  }).catch(function(){st.textContent='';});
+    if(typeof depois==='function')depois();
+  }).catch(function(){confCodVisto=cod;st.textContent='';if(typeof depois==='function')depois();});
 }
 function abrirConfItem(i){
   confItemAtual=i;
@@ -3439,7 +3451,7 @@ function abrirConfItem(i){
   confLotes=[];var l0=i.lotes&&i.lotes[0];
   if(i.lotes&&i.lotes.length){confForma=l0.forma;i.lotes.forEach(function(l){confLotes.push({qtdDig:l.qtdDig,fator:l.fator,validade:l.validade,pecas:l.pecas==null?'':l.pecas});});}
   else{var fIni=i.fator||i.fatorHist||'';confForma=(emb||Number(fIni)>1)&&fs.some(function(x){return x[0]==='CAIXA';})?'CAIXA':fs[0][0];confLotes.push({qtdDig:'',fator:fIni,validade:'',pecas:''});} // v111: fator conhecido (nota ou última entrada do mesmo produto+fornecedor) abre já em FARDO/CAIXA
-  confEmb=l0&&l0.emb||'';confQtdEmb=l0&&l0.qtdEmb||'';confCodLido=l0&&l0.codLido||'';confCodStatus=l0&&l0.codStatus||'';
+  confEmb=l0&&l0.emb||'';confQtdEmb=l0&&l0.qtdEmb||'';confCodLido=l0&&l0.codLido||'';confCodStatus=l0&&l0.codStatus||'';confCodDesc='';confCodOutroOk='';confCodVisto=confCodLido;
   // como veio (hortifruti por kg)
   var eb=$('ccEmb');eb.style.display=confUva||(i.horti&&EMB_RE.test(semAc(String(i.produto||'')).toUpperCase()))||i.embHist?'block':'none'; // v111: só produtos de bandeja (ou que já vieram em bandeja)
   confTomC=/TOMATE CEREJA/.test(semAc(String(i.produto||'')+' '+String(i.descNf||'')).toUpperCase())&&!/RAMA/.test(semAc(String(i.produto||'')).toUpperCase()); // v157: tomate cereja vem a granel (kg) ou na bandeja de 300 g (SKU 42735, filial do 38115)
@@ -3458,6 +3470,7 @@ function abrirConfItem(i){
   else pbC.style.display='none';
   confAut=(l0&&l0.autorizou)||'';
   $('ccCodLido').value=confCodLido;var st=$('ccCodSt');st.className='codst'+(confCodStatus==='NOVO'?' novo':(confCodStatus?' ok':''));st.textContent=confCodStatus==='NOVO'?'⚠ código não cadastrado — vai ficar registrado para o Celio':(confCodStatus?'✓ cadastrado':'');
+  codOutroMostra(); // v275
   renderTrocasCard();
   setForma(confForma,true);checarAut();
   $('cardConf').classList.add('on');
@@ -3542,6 +3555,8 @@ function salvarConfItem(){
   if(confUva&&!confEmb)return toast('Uva: marque como veio — bandeja 500g, bandeja 250g ou saco / kg','err');
   if(confTomC&&!confEmb)return toast('Tomate cereja: marque como veio — a granel (kg) ou bandeja 300g','err'); // v157 // v41: saco/kg não exige bandeja nem código
   confCodLido=$('ccCodLido').value.replace(/\D/g,'')||confCodLido;
+  var cod275=$('ccCodLido').value.replace(/\D/g,'');if(cod275&&confCodVisto!==cod275){toast('Conferindo o código da embalagem…');checarCodLido(salvarConfItem);return;} // v275: não salva antes de saber de quem é o código
+  if(codOutro()&&confCodOutroOk!==confCodLido){confCodOutroOk=confCodLido;codOutroMostra();try{$('ccCodSt').scrollIntoView({block:'center'});}catch(e){}return toast('Código de OUTRO produto. Confira. Se estiver certo mesmo assim, toque em salvar de novo.','err');} // v275
   if(confUva&&/^BANDEJA/.test(confEmb||'')&&!confCodLido)return toast('Uva: bipe o código de barras da bandeja','err');
   if(lotes[0]&&!lotes[0].codLido)lotes[0].codLido=confCodLido;
   if(precisaAut()&&!confAut){checarAut();return toast('Validade com menos de 30 dias: quem autorizou receber?','err');}
