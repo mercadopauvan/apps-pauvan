@@ -5029,7 +5029,7 @@ function cxTurnoDel(c){cxFlush();v9Api({acao:'cxTurno',op:'DEL',dia:CX.d.dia,cx:
 function cxOpsAdd(){var n=$('cxOpNovo').value.trim();if(!n){toast('Digite o nome','err');return;}v9Api({acao:'cxOpsMudar',op:'ADD',nome:n},function(r){CX.d.ops=r.ops;cxPinta();});}
 function cxOpsDel(k){v9Api({acao:'cxOpsMudar',op:'DEL',nome:CX.d.ops[k]},function(r){CX.d.ops=r.ops;cxPinta();});}
 function cxNaoAbriu(c,desfaz){v9Api({acao:'cxNaoAbriu',op:desfaz?'DESFAZER':'',dia:CX.d.dia,cx:c},function(){toast(desfaz?'Desfeito':'Caixa 0'+c+' marcado como não abriu');cxCarrega(CX.d.dia);});}
-function cxAbre(c){cxFlush();if(cxTs(c)[0].status==='NAO_ABRIU'){toast('Este caixa está como “não abriu”');return;}CX.cx=c;var ts=cxTs(c);CX.turno=ts.length>1&&ts[0].status==='FECHADO'?2:1;CX.pdvLido=null;CX.pdvMsg='';CX.plEd=cxPl(c)?null:cxPlNovo(c);if(CX.modo!=='pc')CX.v='cont';cxPinta();window.scrollTo(0,0);}
+function cxAbre(c){cxFlush();if(cxTs(c)[0].status==='NAO_ABRIU'){toast('Este caixa está como “não abriu”');return;}CX.cx=c;var ts=cxTs(c);CX.turno=ts.length>1&&ts[0].status==='FECHADO'?2:1;CX.pdvLido=null;CX.pdvMsg='';CX.pdvFalhou=false;CX.pdvDiaOk='';CX.plEd=cxPl(c)?null:cxPlNovo(c);if(CX.modo!=='pc')CX.v='cont';cxPinta();window.scrollTo(0,0);}
 // ---------- valores do Plenus digitados ----------
 function cxPlNovo(c){var pl=cxPl(c)||{},o={q:{},prazos:(pl.prazos||[]).map(function(x){return {cli:x.cli,tit:x.tit,v:x.v};})};CX_F.forEach(function(f){o[f[0]]=pl[f[0]]||0;o.q[f[0]]=(pl.q||{})[f[0]]||0;});o.supr=pl.supr||0;o.sang=pl.sang||0;o.sangCh=pl.sangCh||0;return o;}
 function cxHtmlPl(){
@@ -5056,7 +5056,9 @@ function cxHtmlCont(){
     h+='<div class="cxBox"><h3>Relatório do PDV · 1º turno</h3><span class="cxSub">O Plenus não separa os turnos. Tire a foto do relatório que a operadora imprimiu na troca; o 2º turno é o total do dia menos este.</span>';
     if(!tr)h+='<label class="cxBt pdv" style="display:flex;align-items:center;justify-content:center;cursor:pointer">📷 Fotografar o relatório do PDV<input type="file" accept="image/*" capture="environment" hidden onchange="cxFotoPick(\'pdv\',this)"></label>';
     if(CX.pdvMsg)h+='<div class="cxAl">'+esc(CX.pdvMsg)+'</div>';
-    if(ia&&(CX.pdvLido||t.pdv))h+='<span class="cxIa">LIDO PELA IA · CONFIRA</span>';
+    if(CX.pdvFalhou&&t.pdv)h+='<div class="cxAl">A foto nova NÃO foi lida. Os valores abaixo são os que já estavam guardados antes.</div>'; // v280
+    else if(ia&&(CX.pdvLido||t.pdv))h+='<span class="cxIa">LIDO PELA IA · CONFIRA</span>';
+    if(cxPdvDia(CX.cx,d))h+=cxPdvDiaAl(); // v280
     h+='<div class="cxG2">';CX_F.concat([['supr','Suprimento'],['sang','Sangria em dinheiro'],['sangCh','Sangria em cheque']]).forEach(function(f){h+='<label class="cxLbl">'+f[1]+'<input class="cxIn p" data-pdv="'+f[0]+'" inputmode="decimal" placeholder="0,00" value="'+(d[f[0]]!==''&&d[f[0]]!=null&&(d[f[0]]||t.pdv||CX.pdvLido)?cxM(d[f[0]]):'')+'"'+dis+'></label>';});h+='</div>';
     if(!tr)h+='<button class="cxBt m" onclick="cxPdvConfirma()">'+(t.pdv&&!CX.pdvLido?'Salvar correção do 1º turno':'Confirmar valores do 1º turno')+'</button>';
     if(t.fotoPdv)h+='<a href="'+esc(t.fotoPdv)+'" target="_blank" rel="noopener" style="color:#1E7B4A;font-weight:600;font-size:13px">foto do relatório guardada ✓</a>';
@@ -5080,9 +5082,12 @@ function cxReduz(file,fn){var rd=new FileReader();rd.onload=function(){var im=ne
 function cxFotoPick(tipo,inp){var f=inp.files&&inp.files[0];if(!f)return;var cx=CX.cx,turno=CX.turno,dia=CX.d.dia;toast('Guardando a foto…');
   cxReduz(f,function(du){
     v9Api({acao:'cxFoto',tipo:tipo,dia:dia,cx:cx,turno:turno,foto:du},function(r){var t=cxTs(cx)[turno-1];if(t)t[tipo==='pdv'?'fotoPdv':'fotoPapel']=r.url;toast('Foto guardada','ok');if(tipo!=='pdv')cxPinta();});
-    if(tipo==='pdv'){CX.pdvMsg='Lendo o relatório…';cxPinta();v9Api({acao:'cxLerPdv',foto:du},function(r){if(r.lido){CX.pdvLido=r.lido;CX.pdvMsg='';}else{CX.pdvLido=null;CX.pdvMsg=(r.motivo||'Não deu para ler a foto')+' — digite os valores abaixo.';}cxPinta();},function(){CX.pdvMsg='Não deu para ler a foto — digite os valores abaixo.';cxPinta();});}
+    if(tipo==='pdv'){CX.pdvMsg='Lendo o relatório…';cxPinta();v9Api({acao:'cxLerPdv',foto:du},function(r){if(r.lido){CX.pdvLido=r.lido;CX.pdvMsg='';CX.pdvFalhou=false;}else{CX.pdvLido=null;CX.pdvFalhou=true;CX.pdvMsg=(r.motivo||'Não deu para ler a foto')+' — tire a foto de novo daqui a um minuto ou digite os valores abaixo.';}cxPinta();},function(){CX.pdvFalhou=true;CX.pdvMsg='Não deu para ler a foto — tire a foto de novo ou digite os valores abaixo.';cxPinta();});}
   });}
-function cxPdvConfirma(){var d={};document.querySelectorAll('[data-pdv]').forEach(function(i){d[i.dataset.pdv]=cxN(i.value);});var t=cxT(),ia=!!CX.pdvLido;v9Api({acao:'cxSalvar',dia:CX.d.dia,cx:CX.cx,turno:1,v:{pdv:d,pdvIa:ia}},function(){t.pdv=d;t.pdvIa=ia;CX.pdvLido=null;CX.pdvMsg='';toast('Valores do 1º turno confirmados','ok');cxPinta();});}
+// v280 (Celio 26/12/2026): relatório do 1º turno igual ao total do dia no Plenus = fotografaram o fechamento do dia (2º turno) no lugar do da troca de turno
+function cxPdvDia(cx,d){var pl=cxPl(cx);if(!pl||!d||cxTs(cx).length<2)return false;var ig=function(k){return Math.abs(cxR(d[k])-cxR(pl[k]))<0.005;},venda=cxR(pl.din)+cxR(pl.tefD)+cxR(pl.tefC)+cxR(pl.tefP);return venda>0&&cxR(d.din)>0&&ig('din')&&ig('tefD')&&ig('tefC')&&ig('tefP');}
+function cxPdvDiaAl(){return '<div class="cxAl" style="background:#FDECEC;border-color:#F1B5B5;color:#8E1B1B"><b>⚠️ Este parece ser o relatório do fechamento do DIA, não o da troca de turno.</b><span>Os valores são iguais ao total do dia no Plenus. Com ele, o 1º turno fica com falta e o 2º com sobra do mesmo tamanho. Procure o relatório que a operadora imprimiu na troca de turno e fotografe de novo, ou digite os valores dele.</span></div>';}
+function cxPdvConfirma(){var d={};document.querySelectorAll('[data-pdv]').forEach(function(i){d[i.dataset.pdv]=cxN(i.value);});var t=cxT(),ia=!!CX.pdvLido;if(cxPdvDia(CX.cx,d)&&CX.pdvDiaOk!==CX.d.dia+'|'+CX.cx){CX.pdvDiaOk=CX.d.dia+'|'+CX.cx;toast('Confira: estes valores são iguais ao total do dia. Toque de novo para confirmar assim mesmo.','err');return;}v9Api({acao:'cxSalvar',dia:CX.d.dia,cx:CX.cx,turno:1,v:{pdv:d,pdvIa:ia}},function(){t.pdv=d;t.pdvIa=ia;CX.pdvLido=null;CX.pdvMsg='';CX.pdvFalhou=false;toast('Valores do 1º turno confirmados','ok');cxPinta();});}
 // ---------- tela 3: conferência ----------
 function cxHtmlConf(){
   var t=cxT(),ts=cxTs(CX.cx),pl=cxPl(CX.cx),tr=t.status!=='ABERTO',dis=tr?' disabled':'',h=CX.modo==='pc'?'':cxCab();
@@ -5095,6 +5100,7 @@ function cxHtmlConf(){
   function lin(nome,k,conf,d,sub){return '<div class="cxTb"><span>'+nome+qt(k)+(sub?'<small>'+sub+'</small>':'')+cn(k)+'</span><span>'+cxM(v[k])+'</span><span>'+conf+'</span><span>'+d+'</span></div>';}
   function inp(k){var x=cf[k];return '<input class="cxIn p" inputmode="decimal" placeholder="conferir" value="'+(x!==''&&x!=null?cxM(x):'')+'" onchange="cxConfMuda(\''+k+'\',this)"'+dis+'>';}
   function difc(k){var x=cf[k];return x!==''&&x!=null?cxDif(cxR(x-v[k])):cxDif(null);}
+  if(!um&&ts[0].pdv&&cxPdvDia(CX.cx,ts[0].pdv))h+=cxPdvDiaAl(); // v280
   h+='<div class="cxBox"><h3>Conferência'+(um?'':' · '+CX.turno+'º turno')+'</h3><div><div class="cxTb h"><span>FORMA</span><span>PLENUS</span><span>CONFERIDO</span><span>DIF.</span></div>';
   h+='<div class="cxTb"><span>Dinheiro'+qt('din')+'<small>× envelope</small>'+cn('din')+'</span><span>'+cxM(esp)+'</span><span>'+(t.contou?cxM(rec):'<span class="cxSub">recontar</span>')+'</span><span>'+cxDif(dif)+'</span></div>';
   var c0=cxConcCx('pos',v.pos),e0=!(v.pos>0)||/cxSub/.test(c0.h)?'':'<div style="margin-top:5px;white-space:nowrap">'+(c0.fa?'<span class="cxChip rd"'+c0.ab+'>❌ falta '+c0.nf+(c0.nf===1?' venda':' vendas')+' · '+cxM(c0.fa)+'</span>':c0.h)+'</div>'; // v238: a maquininha também mostra o que a conciliação com a Bin achou
@@ -5336,7 +5342,7 @@ function pnlNfmFat(){ // fila de faturamento (todos os meses) para dentro das li
   var af=fh+es.map(function(o){return pnlFatLinha(o,'e');}).join('')+((F.fora||[]).length?'<div style="'+PNL_M+';padding:2px 4px 6px;line-height:1.4">Fora da lista: '+esc(F.fora.join(', '))+'.</div>':'');
   var fp=me.map(function(o){return pnlFatLinha(o,'m');}).join('')+pr.map(function(x){return '<div onclick="irDEC()" style="border:1.5px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>'+esc(x.forn)+' · NF '+esc(x.nf)+'</b><br><span style="color:#64748b;font-size:13.5px">'+x.n+(x.n===1?' item aguardando':' itens aguardando')+' decisão de preço</span></div><span style="flex:none;color:#1d4ed8;font-weight:700;font-size:14px">abrir ›</span></div>';}).join('');
   var btn=todos.some(function(o){return vivos[pnlFatK(o)];})?'<button onclick="pnlFatPedir()" '+(nSel&&!pnlFatBusy?'':'disabled ')+'style="display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:800;color:#fff;margin:12px 0 6px;background:'+(nSel&&!pnlFatBusy?'#14532d':'#9ca3af')+'">'+(pnlFatBusy?'Gravando…':nSel?'✅ FATURAR '+(nSel===1?'A NOTA MARCADA':'AS '+nSel+' MARCADAS'):'Marque as notas para faturar')+'</button><div style="'+PNL_M+';text-align:center">O Claude te avisa no celular e pede o acesso ao computador antes de começar.</div>':'';
-  return {af:af,nAf:es.length,fila:fi.length,fp:fp,nFp:me.length+pr.length,btn:btn,nSel:nSel};}
+  return {af:es.length||fi.length?af:'',nAf:es.length,fila:fi.length,fp:fp,nFp:me.length+pr.length,btn:btn,nSel:nSel};}
 function pnlNfmMotivo(nf){var a=pnlIt('nf-entrada'),its=(a&&a.itens)||[],re=new RegExp('(^|\\D)0*'+nf+'(\\D|$)');for(var i=0;i<its.length;i++){var t=typeof its[i]==='string'?its[i]:String((its[i]&&its[i].texto)||'');if(re.test(t)){var m=t.split(/\s[\u2014\u2013-]\s/);return m.length>1?m.slice(1).join(' — '):'';}}return '';}
 function pnlNfs(){var D=pnlNfm[pnlNfmSel];if(!D){pnlNfmPedir(pnlNfmSel);return '<div class="pdVaz">Carregando as notas do mês…</div>';}
   var ms=(D.meses||[D.aba]).map(function(m){return '<button onclick="pnlNfmMes(\''+m+'\')" style="flex:1;padding:7px 0;font-weight:800;font-size:13px;border-radius:10px;border:0;'+(m===D.aba?'background:#1e3a8a;color:#fff':'background:#f3f4f6;color:#374151')+'">'+m+'</button>';}).join('');
@@ -5349,7 +5355,7 @@ function pnlNfs(){var D=pnlNfm[pnlNfmSel];if(!D){pnlNfmPedir(pnlNfmSel);return '
    +(X.sem?pnlNfmLin('af','🧮','A faturar','—','','',null,'<div style="'+PNL_M+'">'+X.sem+'</div>'):pnlNfmLin('af','🧮','A faturar',X.nAf,X.nAf?'bad':'ok','com entrada, esperando faturamento · todos os meses'+(X.fila?' · '+X.fila+' na fila':''),null,X.af))
    +pnlNfmLin('fq','⚖️','Falta acertar quantidade',D.fq.length,st(D.fq,'warn'),'produtos KG + peças',D.fq)
    +(X.sem?pnlNfmLin('fp','💲','Faturamento parcial',D.fp.length,st(D.fp,'warn'),'faturada pela metade',D.fp):pnlNfmLin('fp','💲','Faturamento parcial',X.nFp,X.nFp?'warn':'ok','faturada pela metade · todos os meses',null,X.fp))
-   +(aberto||X.nSel?X.btn||'':'')
+   +((pnlNfmAb.af&&X.nAf)||(pnlNfmAb.fp&&X.nFp)||X.nSel?X.btn||'':'')
    +pnlNfmLin('fat','✅','Faturadas',D.fat,'ok','faturamento completo',null)
    +pnlNfmLin('efe','🚚','Efetivadas',D.efe,'ok','mercadoria recebida e efetivada',null)
    +'<div style="'+PNL_M+';margin-top:8px">Conferido às '+esc(String(D.quando||'').slice(11))+' na CONTROLE NF e na conferência do app. Toque numa linha para ver as notas. <a href="#" onclick="pnlNfm={};pnlRender();return false" style="color:#1e40af;font-weight:700">Atualizar</a></div>');}
