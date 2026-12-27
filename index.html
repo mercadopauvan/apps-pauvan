@@ -3458,7 +3458,7 @@ function abrirConfItem(i){
   if(confPesoObrig){if(i.un==='UN'){confKgUn=true;fs=[['KG','⚖️ PESEI (KG) + unidades']];}else if(emb){fs=[['KGCX','⚖️ PESEI (KG)']];}else if(i.un==='KG'){fs=[['KG','⚖️ KG']];}}
   fs.forEach(function(x){var b=document.createElement('button');b.textContent=x[1];b.onclick=function(){setForma(x[0]);};b.dataset.f=x[0];fb.appendChild(b);});
   confLotes=[];var l0=i.lotes&&i.lotes[0];
-  if(i.lotes&&i.lotes.length){confForma=l0.forma;i.lotes.forEach(function(l){confLotes.push({qtdDig:l.qtdDig,fator:l.fator,validade:l.validade,pecas:l.pecas==null?'':l.pecas});});}
+  if(i.lotes&&i.lotes.length){confForma=l0.forma;i.lotes.forEach(function(l){confLotes.push({qtdDig:l.qtdDig,fator:l.fator,validade:l.validade,pecas:l.pecas==null?'':l.pecas,loteFab:l.loteFab||''});});}
   else{var fIni=i.fator||i.fatorHist||'';confForma=(emb||Number(fIni)>1)&&fs.some(function(x){return x[0]==='CAIXA';})?'CAIXA':fs[0][0];confLotes.push({qtdDig:'',fator:fIni,validade:'',pecas:''});} // v111: fator conhecido (nota ou última entrada do mesmo produto+fornecedor) abre já em FARDO/CAIXA
   confEmb=l0&&l0.emb||'';confQtdEmb=l0&&l0.qtdEmb||'';confCodLido=l0&&l0.codLido||'';confCodStatus=l0&&l0.codStatus||'';confCodDesc='';confCodOutroOk='';confCodVisto=confCodLido;
   // como veio (hortifruti por kg)
@@ -3529,11 +3529,13 @@ function renderLotes(){
       +(confForma==='KGCX'?'<div class="lin"><label>Quantas caixas</label><input class="p" type="text" inputmode="numeric" placeholder="obrigatório" value="'+(l.pecas==null?'':l.pecas)+'"></div>':'')
       +(confForma==='KG'&&!confNut?'<div class="lin"><label>'+(confKgUn?'Unidades que chegaram *':'Peças (opcional)')+'</label><input class="p" type="text" inputmode="numeric" placeholder="'+(confKgUn?'obrigatório':'ex.: 2')+'" value="'+(l.pecas==null?'':l.pecas)+'"></div>'+(confKgUn?'<div class="ccpe">'+(confPesoObrig&&confItemAtual.un==='UN'?'Vem por unidade, mas pese tudo: informe o peso total e quantas unidades vieram (o peso vai para o faturamento).':'Este produto é vendido por unidade: o nº de peças corrige a nota para o faturamento.')+'</div>':''):'')
       +'<div class="vpHost"></div>' // v109: validade com 4 botões
+      +(confItemAtual&&confItemAtual.lote?'<div class="lin"><label>Nº do lote *</label><input class="lf" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="obrigatório" value="'+esc(l.loteFab||'')+'"></div><div class="ccpe">🏷️ Este produto precisa do NÚMERO DO LOTE para entrar no Plenus. Está impresso na embalagem, perto da validade (LOTE, L. ou LOT).</div>':'') // v286 (Celio 26/12/2026)
       +(confLotes.length>1?'<button class="rm">REMOVER</button>':'');
     var q=d.querySelector('.q'),fi=d.querySelector('.f'),pe=d.querySelector('.p'),rm=d.querySelector('.rm');
     q.oninput=function(){l.qtdDig=q.value;};if(fi)fi.oninput=function(){l.fator=fi.value;};
     var cb=d.querySelector('.calcBt');if(cb)cb.onclick=function(){calcAbrir(q.value,function(v){q.value=v;l.qtdDig=v;},confForma==='KG'||confForma==='KGCX'?'Somar os pesos (kg) de cada caixa ou peça':'');}; // v263: calculadora também no peso
     if(pe)pe.oninput=function(){l.pecas=pe.value;};
+    var lf=d.querySelector('.lf');if(lf)lf.oninput=function(){l.loteFab=lf.value;}; // v286
     vpMontar(d.querySelector('.vpHost'),l.validade,function(v){l.validade=v;checarAut();},{modos:['ROL','CAL','MA','SEM']}); // v109; v121.1: roleta é a principal (Celio 15/11)
     if(rm)rm.onclick=function(){confLotes.splice(idx,1);renderLotes();};
     box.appendChild(d);
@@ -3545,7 +3547,7 @@ function precisaAut(){return confLotes.some(function(l){return valCurta(l.valida
 function checarAut(){var box=$('ccAut');if(!box)return;var p=precisaAut();box.style.display=p?'block':'none';if(!p)return;var bb=$('ccAutBt');if(!bb.childNodes.length){[['CELIO','Celio'],['AMANDA','Amanda'],['NINGUEM','Ninguém']].forEach(function(x){var b=document.createElement('button');b.textContent=x[1];b.dataset.a=x[0];b.onclick=function(){confAut=x[0];checarAut();vibra();};bb.appendChild(b);});}bb.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.a===confAut);});}
 function iso(b){var p=String(b).split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:'';}
 function br(i){var p=String(i).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:'';}
-function addLote(){confLotes.push({qtdDig:'',fator:confLotes.length?confLotes[0].fator:(confItemAtual.fator||confItemAtual.fatorHist||''),validade:'',pecas:''});renderLotes();setTimeout(function(){var qs=$('cardConf').querySelectorAll('input.q');qs[qs.length-1].focus();},80);}
+function addLote(){confLotes.push({qtdDig:'',fator:confLotes.length?confLotes[0].fator:(confItemAtual.fator||confItemAtual.fatorHist||''),validade:'',pecas:'',loteFab:''});renderLotes();setTimeout(function(){var qs=$('cardConf').querySelectorAll('input.q');qs[qs.length-1].focus();},80);}
 function fecharConf(){confItemAtual=null;$('cardConf').classList.remove('on');}
 function salvarConfItem(){
   if(!confItemAtual)return;
@@ -3558,7 +3560,8 @@ function salvarConfItem(){
     if(confForma==='KGCX'&&!(parseFloat(String(l.pecas).replace(',','.'))>0))return toast('Informe quantas caixas vieram','err');
     if(confForma==='KG'&&confKgUn&&!(parseFloat(String(l.pecas).replace(',','.'))>0))return toast('Informe as unidades que chegaram','err');
     if(!l.validade)return toast('Informe a validade ou toque em SEM VALIDADE','err');
-    lotes.push({forma:confForma,qtdDig:q,fator:confForma==='CAIXA'?parseFloat(String(l.fator).replace(',','.')):'',validade:l.validade,pecas:(confForma==='KG'||confForma==='KGCX')&&l.pecas!==''?parseFloat(String(l.pecas).replace(',','.')):'',emb:k===0?confEmb:'',qtdEmb:k===0&&confEmb&&confEmb!=='SACOLA/KG'?confQtdEmb:'',codLido:k===0?confCodLido:'',codStatus:k===0?confCodStatus:''});
+    if(confItemAtual.lote&&!String(l.loteFab||'').trim())return toast('Informe o número do lote'+(confLotes.length>1?' da validade '+(k+1):'')+' (está na embalagem)','err'); // v286
+    lotes.push({lote:confItemAtual.lote?String(l.loteFab||'').trim().toUpperCase():'',forma:confForma,qtdDig:q,fator:confForma==='CAIXA'?parseFloat(String(l.fator).replace(',','.')):'',validade:l.validade,pecas:(confForma==='KG'||confForma==='KGCX')&&l.pecas!==''?parseFloat(String(l.pecas).replace(',','.')):'',emb:k===0?confEmb:'',qtdEmb:k===0&&confEmb&&confEmb!=='SACOLA/KG'?confQtdEmb:'',codLido:k===0?confCodLido:'',codStatus:k===0?confCodStatus:''});
   }
   if($('ccEmb').style.display==='block'&&confEmb&&confEmb!=='SACOLA/KG'&&!(parseInt(confQtdEmb,10)>0))return toast('Informe quantas embalagens vieram','err');
   if(confUva&&!confEmb)return toast('Uva: marque como veio — bandeja 500g, bandeja 250g ou saco / kg','err');
@@ -3572,7 +3575,7 @@ function salvarConfItem(){
   lotes.forEach(function(x){x.autorizou=valCurta(x.validade)?confAut:'';});
   var parcial=null;if(confFaltaSt&&confFaltaTipo==='PARTE'){var fq=parseFloat(String($('ccFaltaQtd').value).replace(',','.'));if(!(fq>0))return toast('Informe quantas '+(confFaltaSt==='RECUSADO'?'recusou':'faltaram'),'err');var fm=$('ccMotivo').value.trim();if(!fm){$('ccMotivo').focus();return toast('Escreva o motivo','err');}if(confFaltaUn==='CX'&&confFaltaPodeCx()){var ff=parseFloat(String($('ccFaltaFat').value).replace(',','.'));if(!(ff>0)){$('ccFaltaFat').focus();return toast('Informe quantas vêm por caixa','err');}fm+=' ('+String(fq).replace('.',',')+' cx/fd c/ '+String(ff).replace('.',',')+')';fq=Math.round(fq*ff*1000)/1000;}parcial={st:confFaltaSt,qtd:fq,motivo:fm};if(!falValida())return;} // v46 // v280
   var dvL=falDevLocal(confItemAtual);enviarConf({acao:'salvarConfItem',idNf:confNF.idNf,idItem:confItemAtual.idItem,lotes:lotes,token:token,quem:quem,tentativa:confReconte[confItemAtual.idItem]?2:1,parcial:parcial?JSON.stringify(parcial):'',resol:parcial?falR():'',motForma:confMotFo,motValor:$('ccMotVal').value},function(){confItemAtual.faltaQtd=parcial?parcial.qtd:0;if(parcial)confItemAtual.devolucao=dvL;confItemAtual.faltaTipo=parcial?parcial.st:'';confItemAtual.motivo=parcial?parcial.motivo:'';
-    confItemAtual.status='CONFERIDO';confItemAtual.lotes=lotes.map(function(l){return {forma:l.forma,qtdDig:l.qtdDig,fator:l.fator,validade:l.validade,quem:quem,pecas:l.pecas===''?null:l.pecas,emb:l.emb,qtdEmb:l.qtdEmb,codLido:l.codLido,codStatus:l.codStatus,autorizou:l.autorizou||''};});
+    confItemAtual.status='CONFERIDO';confItemAtual.lotes=lotes.map(function(l){return {loteFab:l.lote||'',forma:l.forma,qtdDig:l.qtdDig,fator:l.fator,validade:l.validade,quem:quem,pecas:l.pecas===''?null:l.pecas,emb:l.emb,qtdEmb:l.qtdEmb,codLido:l.codLido,codStatus:l.codStatus,autorizou:l.autorizou||''};});
   });
 }
 function naoVeio(st){
@@ -3582,7 +3585,7 @@ function naoVeio(st){
   if(confFaltaTipo==='PARTE')return toast('Parte: informe quantas e o motivo, lance as boas com a validade e toque em SALVAR','err');
   if(confFaltaTipo!=='TUDO'){mostrarFalta();return toast('Escolha TUDO ou SÓ UMA PARTE','err');}
   var mot=$('ccMotivo').value.trim();if(!falValida())return; // v280
-  var dvT=falDevLocal(confItemAtual);enviarConf({acao:'salvarConfItem',idNf:confNF.idNf,idItem:confItemAtual.idItem,naoVeio:st||'NAO VEIO',motivo:mot,token:token,quem:quem,resol:falR(),motForma:confMotFo,motValor:$('ccMotVal').value},function(){confItemAtual.devolucao=dvT;confItemAtual.status=st||'NAO VEIO';confItemAtual.motivo=mot;confItemAtual.lotes=[];confItemAtual.faltaQtd=0;});
+  var dvT=falDevLocal(confItemAtual);enviarConf({acao:'salvarConfItem',pedeLote:confItemAtual.lote?1:'',idNf:confNF.idNf,idItem:confItemAtual.idItem,naoVeio:st||'NAO VEIO',motivo:mot,token:token,quem:quem,resol:falR(),motForma:confMotFo,motValor:$('ccMotVal').value},function(){confItemAtual.devolucao=dvT;confItemAtual.status=st||'NAO VEIO';confItemAtual.motivo=mot;confItemAtual.lotes=[];confItemAtual.faltaQtd=0;});
 }
 function setFalta(t){confFaltaTipo=t;mostrarFalta();vibra();if(t==='TUDO'){$('ccMotivo').focus();toast('Escreva o motivo e toque em SALVAR (ou '+(confFaltaSt==='RECUSADO'?'RECUSADO':'NÃO VEIO')+' de novo)');}else setTimeout(function(){$('ccFaltaQtd').focus();},80);}
 function mostrarFalta(){
