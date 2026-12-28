@@ -1978,13 +1978,23 @@ function cvSitBuscar(){
 }
 function cvCrit(it){if(it.status==='NAO TEM')return '<span class="tag nao">NÃO TEM MAIS</span>';var t='';if(it.critica==='VAI VENDER')t='<span class="tag ok">VAI VENDER</span>';else if(it.critica==='SUGERIR REBAIXA'||/^JA NA REBAIXA/.test(it.critica||'')){var rs=valCache.cvSit&&valCache.cvSit[it.id];t=rs?cvSitTag(rs):(it.critica==='SUGERIR REBAIXA'?'<span class="tag reb" data-rs="'+esc(it.id)+'">SUGERIR REBAIXA</span>':'<span class="tag jreb" data-rs="'+esc(it.id)+'">JÁ ESTÁ NA REBAIXA'+esc(String(it.critica).replace(/^JA NA REBAIXA/,''))+'</span>');} // v121
   else if(it._salvando)t='<span class="tag sm">salvando…</span>';else if(it.critica==='SEM MEDIA')t='<span class="tag sm">SEM HISTÓRICO</span>';if(it.estPend)t+='<span class="tag est">ESTOQUE NÃO CONFERIDO</span>';return t;}
+var cvIrPara=null; // v287
 function cvItem(it,modo){
-  var li=document.createElement('li');if(it.atrasado&&it.status==='PENDENTE')li.className='atr';if(it.janela==='CURTA'&&it.status==='PENDENTE')li.className='curta';if(modo==='feito')li.className='feito';
-  var h='<div class="d">'+(it.janela==='CURTA'&&it.status==='PENDENTE'?'<span class="tag curta">⏰ VALIDADE CURTA</span>':'')+(it.atrasado&&it.status==='PENDENTE'?'<span class="tag">ATRASADO</span>':'')+(it.rapida&&it.status==='PENDENTE'?'<span class="tag rap">⚡ CONFERÊNCIA RÁPIDA</span>':'')+(modo==='feito'?cvCrit(it):'')+esc(it.desc)+'</div><div class="m">validade <b>'+esc(it.validade)+'</b>'+(valCache.cv.tudo&&modo!=='feito'?' · '+esc(it.para)+(it.janela==='CURTA'?' (chegou com validade curta)':' ('+esc(it.janela)+' dias)'):'')+(it.secao?' · '+esc(it.secao):'')+'</div>';
+  var li=document.createElement('li');li.dataset.cv=it.id;if(it.atrasado&&it.status==='PENDENTE')li.className='atr';if(it.janela==='CURTA'&&it.status==='PENDENTE')li.className='curta';if(modo==='feito')li.className='feito';
+  var h='<div class="d">'+(it.janela==='CURTA'&&it.status==='PENDENTE'?'<span class="tag curta">⏰ VALIDADE CURTA</span>':'')+(it.atrasado&&it.status==='PENDENTE'?'<span class="tag">ATRASADO</span>':'')+(it.status==='PENDENTE'&&it.critica==='RECONTAR'?'<span class="tag curta">🔁 CONTAR DE NOVO</span>':'')+(it.rapida&&it.status==='PENDENTE'?'<span class="tag rap">⚡ CONFERÊNCIA RÁPIDA</span>':'')+(modo==='feito'?cvCrit(it):'')+esc(it.desc)+'</div><div class="m">validade <b>'+esc(it.validade)+'</b>'+(valCache.cv.tudo&&modo!=='feito'?' · '+esc(it.para)+(it.janela==='CURTA'?' (chegou com validade curta)':' ('+esc(it.janela)+' dias)'):'')+(it.secao?' · '+esc(it.secao):'')+'</div>';
   if(it.ney)h+='<div class="ney">Ney conferiu'+(it.ney.em?' em '+esc(String(it.ney.em).slice(0,5)):'')+': '+(it.ney.st==='NAO TEM'?'<b>não tinha mais</b>':'<b>'+esc(it.ney.total)+'</b> (área '+esc(it.ney.area)+(it.ney.est!==''?' + estoque '+esc(it.ney.est):' · estoque não conferido')+')')+'</div>';
   if(modo==='feito'){
-    h+='<div class="m">'+(it.status==='NAO TEM'?'':'área '+esc(it.area)+(it.estoque!==''?' + estoque '+esc(it.estoque):'')+' = <b>'+esc(it.total)+'</b> · ')+esc(it.quem)+' · '+esc(it.em)+'</div><button class="corr">CORRIGIR</button>';
-    li.innerHTML=h;li.querySelector('.corr').onclick=function(){cvAberto[it.id]=1;renderVAL();};return li;
+    h+='<div class="m">'+(it.status==='NAO TEM'?'':'área '+esc(it.area)+(it.estoque!==''?' + estoque '+esc(it.estoque):'')+' = <b>'+esc(it.total)+'</b> · ')+esc(it.quem)+' · '+esc(it.em)+'</div><button class="corr">CORRIGIR</button>'+(valCache.cv.dev&&!it._salvando?' <button class="corr dev">🔁 DEVOLVER PARA CONTAGEM</button>':'');
+    li.innerHTML=h;li.querySelector('.corr').onclick=function(){cvAberto[it.id]=1;cvIrPara=it.id;renderVAL();}; // v287: abre o bloco e rola até o produto
+    var bd=li.querySelector('.dev');if(bd)bd.onclick=function(){ // v287 (Celio 28/12/2026): volta como pendente para quem conta
+      if(bd.dataset.c!=='1'){bd.dataset.c='1';bd.textContent='CONFIRMA? TOQUE DE NOVO';setTimeout(function(){bd.dataset.c='';bd.textContent='🔁 DEVOLVER PARA CONTAGEM';},3000);return;}
+      vibra();bd.disabled=true;bd.textContent='…';
+      api({acao:'cvDevolver',id:it.id,quem:quem,token:token}).then(function(r){
+        if(r&&r.ok){it.status='PENDENTE';it.critica='RECONTAR';it.area='';it.estoque='';it.total='';it.estPend=false;try{localStorage.setItem('ci_val',JSON.stringify(valCache));}catch(e){}toast('Devolvido para '+(r.para||it.para)+' contar de novo','ok');renderVAL();carregarVAL();}
+        else if(r&&r.reauth){irPin();}
+        else{toast('Não deu: '+((r&&r.erro)||''),'err');renderVAL();}
+      }).catch(function(){toast('Sem internet — tente de novo','err');renderVAL();});};
+    return li;
   }
   var soEst=modo==='est';
   h+='<div class="qq"><label>ÁREA DE VENDA'+(soEst?'':' *')+'<input class="ia" type="text" inputmode="decimal" value="'+esc(soEst||cvAberto[it.id]?it.area:'')+'"'+(soEst?' disabled':'')+'></label><label>ESTOQUE<input class="ie" type="text" inputmode="decimal" value="'+esc(cvAberto[it.id]?it.estoque:'')+'" placeholder="'+(soEst?'':'opcional')+'"></label><div class="tt">TOTAL<b class="it">'+(soEst||cvAberto[it.id]?esc(it.total):'0')+'</b></div></div>';
@@ -2039,7 +2049,7 @@ function renderCV(box){
   if(!pend.length&&!curta.length)box.insertAdjacentHTML('beforeend','<p class="dica" style="font-size:16px;margin-top:16px">Tudo conferido nesta semana. 👍</p>');
   // v83: cada bloco encolhe/abre ao tocar no título (lembra a escolha no aparelho)
   function bloco(tit,cls,lista,modo,loc){
-    var k=tit.replace(/\s*\(.*$/,''),fech=cvFechado(k,tudo);
+    var k=tit.replace(/\s*\(.*$/,''),fech=cvFechado(k,tudo)&&!(cvIrPara&&lista.some(function(i){return i.id===cvIrPara;})); // v287
     var hd=document.createElement('div');hd.className='grp tg '+cls;hd.innerHTML='<span>'+esc(tit)+' ('+lista.length+')</span><span class="sx">'+(fech?'▸':'▾')+'</span>';box.appendChild(hd);
     var ul=document.createElement('ul');ul.className='cv';if(fech)ul.style.display='none';var ult=null;
     lista.forEach(function(it){if(loc){var lc=it.local||'sem local no cadastro';if(lc!==ult){ult=lc;var s=document.createElement('div');s.className='loc';s.textContent='📍 '+lc;ul.appendChild(s);}}ul.appendChild(cvItem(it,modo));});
@@ -2051,6 +2061,7 @@ function renderCV(box){
     if(ep.length)bloco('ESTOQUE NÃO CONFERIDO','',ep,'est',false);}
   if(feitos.length)bloco('CONFERIDOS NESTA SEMANA','ok',feitos.sort(ord),'feito',false);
   vaBloco(box); // v104
+  if(cvIrPara){var alvo=null;box.querySelectorAll('li').forEach(function(x){if(x.dataset.cv===cvIrPara)alvo=x;});cvIrPara=null;if(alvo)setTimeout(function(){try{alvo.scrollIntoView({block:'center',behavior:'smooth'});var f=alvo.querySelector('.ia');if(f)f.focus({preventScroll:true});}catch(e){}},60);} // v287
 }
 function cvFechMapa(){try{return JSON.parse(localStorage.getItem('cv_fech')||'{}')||{};}catch(e){return {};}}
 function cvFechado(k,tudo){var m=cvFechMapa();if(m[k]!==undefined)return !!m[k];return !!tudo&&k.indexOf('ATRASADOS')<0&&k.indexOf('CURTA')<0;}
