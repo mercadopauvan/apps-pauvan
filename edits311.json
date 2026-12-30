@@ -1,0 +1,1 @@
+[["  'ACESSOS': { cols: 'A-C', linhas: 3 },\n", "  'ACESSOS': { cols: 'A-C', linhas: 3 },\n  'ATALHOS': { cols: 'C,D,F', linhas: 6 }, // v311 (Celio 30/12/2026): botões de atalho da baixa de consumo pela rota (linha nova: QUEM, TIPO, GRUPO, BOTAO, SKU, BLOCO; corrigir: C GRUPO, D BOTAO, F BLOCO)\n", 1]]
