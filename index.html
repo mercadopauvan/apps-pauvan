@@ -4165,7 +4165,7 @@ function ceRender(){
   if(en.length){var h=document.createElement('div');h.className='v9Sub';h.textContent='ENVIADOS HOJE';box.appendChild(h);var ul=document.createElement('ul');ul.className='v9L';en.forEach(function(x){var li=document.createElement('li');li.innerHTML='<div class="v9D">✅ '+esc(x.desc)+'</div><div class="v9M">'+esc(x.total)+(ceKg(x)?' KG':' un')+' · '+esc(x.em)+' · Enviado!</div>';ul.appendChild(li);});box.appendChild(ul);}
 }
 var ceBipando=null;
-SCAN_CB.fotoCE=function(cod){vibra();var it=ceBipando;if(!it)return;v9Api({acao:'v9Prod',codigo:cod},function(r){ceConf[it.id]=r.sku===String(it.sku)?'<div class="v9Tag ok">✅ É esse produto</div>':'<div class="v9Tag er">⚠️ Bipou outro produto: '+esc(r.desc)+'</div>';ceRender();});};
+SCAN_CB.fotoCE=function(cod){vibra();var it=ceBipando;if(!it)return;v9Api({acao:'v9Prod',codigo:cod,esperado:it.sku},function(r){ceConf[it.id]=r.sku===String(it.sku)?'<div class="v9Tag ok">✅ É esse produto</div>':(r.fam?'<div class="v9Tag ok">✅ É esse produto (outro código do mesmo: '+esc(r.desc)+') — conte junto</div>':'<div class="v9Tag er">⚠️ Bipou outro produto: '+esc(r.desc)+'</div>');ceRender();});};
 
 // ---------- 📦 CONTAGEM — GESTÃO (Celio): pedir · decidir · histórico ----------
 var gcAba='PEDIR',gcC=null,gcProd=null,gcPara='',gcFil='TODAS',gcDec={},gcAbrirK=0,gcPesUlt=['Ney','Regiane'],gcParaToque=false; // v119.2
